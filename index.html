@@ -306,10 +306,10 @@
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
         <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
-        <p>Ketik Partcode, Nama Barang, Nomor PO/PR, atau Nomor GRIN dalam satu kolom pencarian.</p>
+        <p>Ketik beberapa kata kunci sekaligus (contoh: <strong>flange cl300</strong>), Partcode, PO, atau GRIN No.</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Cari Partcode, Deskripsi, PO, PR, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -554,7 +554,7 @@
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
-    const clean = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const clean = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
     return `${clean || 'user'}@tin.local`;
   }
 
@@ -666,7 +666,7 @@
     if (tab === 'admin') loadUsersList();
   }
 
-  // ================= 2. SMART SEARCH & DETAIL MODAL =================
+  // ================= 2. MULTI-KEYWORD SMART SEARCH & DETAIL MODAL =================
   function hasActiveQuery() {
     return Boolean(
       document.getElementById('qUniversal').value.trim() ||
@@ -707,13 +707,22 @@
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;">Memuat...</td></tr>';
     mBody.innerHTML = '<p style="text-align:center;color:#64748b;">Memuat...</p>';
 
-    let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(100);
+    let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(150);
 
     if (q) {
-      const safeQ = q.replace(/,/g, ' ');
-      query = query.or(
-        `item_code.ilike.%${safeQ}%,item_desc.ilike.%${safeQ}%,po_no.ilike.%${safeQ}%,pr_no.ilike.%${safeQ}%,receipt_no.ilike.%${safeQ}%,vendor_name.ilike.%${safeQ}%`
-      );
+      // Pisahkan input berdasarkan spasi, wajib mengandung SEMUA kata kunci (AND logic)
+      const tokens = q.split(/\s+/).map(t => t.replace(/[,()]/g, '').trim()).filter(Boolean);
+      if (tokens.length === 1) {
+        const kw = tokens[0];
+        query = query.or(
+          `item_code.ilike.%${kw}%,item_desc.ilike.%${kw}%,po_no.ilike.%${kw}%,pr_no.ilike.%${kw}%,receipt_no.ilike.%${kw}%,vendor_name.ilike.%${kw}%`
+        );
+      } else if (tokens.length > 1) {
+        const andConditions = tokens.map(kw =>
+          `or(item_code.ilike.%${kw}%,item_desc.ilike.%${kw}%,po_no.ilike.%${kw}%,pr_no.ilike.%${kw}%,receipt_no.ilike.%${kw}%,vendor_name.ilike.%${kw}%)`
+        ).join(',');
+        query = query.and(andConditions);
+      }
     }
     if (org) query = query.ilike('inv_org', `%${org}%`);
     if (onlyReject) query = query.gt('reject_qty', 0);
