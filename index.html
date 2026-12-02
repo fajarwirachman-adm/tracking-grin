@@ -786,8 +786,9 @@
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
-    const clean = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
-    return `${clean || 'user'}@tin.local`;
+  const clean = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${clean || 'user'}@tin.local`;
+}
   }
 
   function switchAuthTab(mode) {
