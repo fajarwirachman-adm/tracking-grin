@@ -254,9 +254,8 @@
           <label style="font-size:11px;font-weight:700;color:#475569;">Inv Org</label>
           <select id="qOrg" onchange="searchGrn()">
             <option value="">Semua Inv Org</option>
-            <option value="CP1">CP1</option>
-            <option value="CM1">CM1</option>
-            <option value="CP3">CP3</option>
+            <option value="TIN">TIN (Cilegon)</option>
+            <option value="TIC">TIC (Chemical)</option>
           </select>
         </div>
         <div style="display:flex; gap:6px;">
@@ -268,7 +267,7 @@
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <span id="resultCount" style="font-size:12.5px; color:#475569; font-weight:600;">Memuat data...</span>
+        <span id="resultCount" style="font-size:12.5px; color:#475569; font-weight:600;">Silakan masukkan kata kunci pencarian di atas.</span>
         <label style="font-size:12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#b91c1c; font-weight:600;">
           <input type="checkbox" id="qOnlyReject" onchange="searchGrn()" /> Hanya Barang Reject (&gt; 0)
         </label>
@@ -293,7 +292,13 @@
               <th>Vendor</th>
             </tr>
           </thead>
-          <tbody id="grnTableBody"></tbody>
+          <tbody id="grnTableBody">
+            <tr>
+              <td colspan="14" style="text-align:center; padding:32px; color:#64748b;">
+                Masukkan Partcode, Deskripsi, Nomor PO/PR, atau Nomor GRIN lalu klik <strong>Cari Data</strong>.
+              </td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -485,7 +490,7 @@
       document.getElementById('navAdmin').style.display = 'none';
     }
 
-    searchGrn();
+    clearTableView();
   }
 
   async function logoutUser() {
@@ -501,6 +506,17 @@
   }
 
   // ================= 2. PENCARIAN GRN & BUKA PDF =================
+  function clearTableView() {
+    document.getElementById('resultCount').textContent = 'Silakan masukkan kata kunci pencarian di atas.';
+    document.getElementById('grnTableBody').innerHTML = `
+      <tr>
+        <td colspan="14" style="text-align:center; padding:32px; color:#64748b;">
+          Masukkan Partcode, Deskripsi, Nomor PO/PR, atau Nomor GRIN lalu klik <strong>Cari Data</strong>.
+        </td>
+      </tr>
+    `;
+  }
+
   function resetSearch() {
     document.getElementById('qItemCode').value = '';
     document.getElementById('qDesc').value = '';
@@ -508,16 +524,10 @@
     document.getElementById('qGrin').value = '';
     document.getElementById('qOrg').value = '';
     document.getElementById('qOnlyReject').checked = false;
-    searchGrn();
+    clearTableView();
   }
 
   async function searchGrn() {
-    const tbody = document.getElementById('grnTableBody');
-    const countEl = document.getElementById('resultCount');
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;">Mencari data...</td></tr>';
-
-    let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(100);
-
     const itemCode = document.getElementById('qItemCode').value.trim();
     const desc = document.getElementById('qDesc').value.trim();
     const po = document.getElementById('qPo').value.trim();
@@ -525,11 +535,22 @@
     const org = document.getElementById('qOrg').value.trim();
     const onlyReject = document.getElementById('qOnlyReject').checked;
 
+    if (!itemCode && !desc && !po && !grin && !org && !onlyReject) {
+      clearTableView();
+      return;
+    }
+
+    const tbody = document.getElementById('grnTableBody');
+    const countEl = document.getElementById('resultCount');
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;">Mencari data...</td></tr>';
+
+    let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(100);
+
     if (itemCode) query = query.ilike('item_code', `%${itemCode}%`);
     if (desc) query = query.ilike('item_desc', `%${desc}%`);
     if (po) query = query.or(`po_no.ilike.%${po}%,pr_no.ilike.%${po}%`);
     if (grin) query = query.ilike('receipt_no', `%${grin}%`);
-    if (org) query = query.eq('inv_org', org);
+    if (org) query = query.ilike('inv_org', `%${org}%`);
     if (onlyReject) query = query.gt('reject_qty', 0);
 
     const { data, error } = await query;
@@ -727,7 +748,6 @@
 
     btn.disabled = false;
     input.value = '';
-    searchGrn();
   }
 
   // ================= 4. UPLOAD MASSAL PDF GRIN =================
