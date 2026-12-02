@@ -215,4 +215,669 @@
 <div id="appScreen" class="container" style="display:none;">
   <div class="topbar">
     <div>
-      <h1>TRACK
+      <h1>TRACKING RECEIPT - WAREHOUSE</h1>
+      <div class="user-meta">User: <strong id="topUserName">-</strong> • Akses: <strong id="topUserRole">-</strong></div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR Bin</button>
+      <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Cetak Label QR</button>
+      <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button type="button" class="nav-btn active" id="navSearch" onclick="switchMainTab('search')">📦 Pencarian GRN &amp; WMS</button>
+    <button type="button" class="nav-btn" id="navAdmin" style="display:none;" onclick="switchMainTab('admin')">👑 Dashboard Admin (Upload &amp; Approval)</button>
+  </div>
+
+  <!-- TAB PENCARIAN -->
+  <div id="viewSearch">
+    <div class="card">
+      <div class="search-grid">
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;">Partcode / Item Code</label>
+          <input type="text" id="qItemCode" placeholder="Partcode / Item Code..." onkeyup="if(event.key==='Enter') searchGrn()" />
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;">Deskripsi Barang</label>
+          <input type="text" id="qDesc" placeholder="Deskripsi Barang..." onkeyup="if(event.key==='Enter') searchGrn()" />
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;">PO / PR Number</label>
+          <input type="text" id="qPo" placeholder="PO / PR Number..." onkeyup="if(event.key==='Enter') searchGrn()" />
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;">GRIN / Receipt No</label>
+          <input type="text" id="qGrin" placeholder="GRIN / Receipt No..." onkeyup="if(event.key==='Enter') searchGrn()" />
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;">Inv Org</label>
+          <select id="qOrg" onchange="searchGrn()">
+            <option value="">Semua Inv Org</option>
+            <option value="CP1">CP1</option>
+            <option value="CM1">CM1</option>
+            <option value="CP3">CP3</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="searchGrn()">Cari Data</button>
+          <button type="button" class="btn btn-outline" onclick="resetSearch()" title="Reset Filter">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <span id="resultCount" style="font-size:12.5px; color:#475569; font-weight:600;">Memuat data...</span>
+        <label style="font-size:12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#b91c1c; font-weight:600;">
+          <input type="checkbox" id="qOnlyReject" onchange="searchGrn()" /> Hanya Barang Reject (&gt; 0)
+        </label>
+      </div>
+      <div class="table-wrap" style="max-height: 65vh;">
+        <table>
+          <thead>
+            <tr>
+              <th>Inv Org</th>
+              <th>GRIN No (PDF)</th>
+              <th>Receipt Date</th>
+              <th>PO No</th>
+              <th>PR No</th>
+              <th>Item Code</th>
+              <th>Description</th>
+              <th>UOM</th>
+              <th class="num">Receive</th>
+              <th class="num">Accept</th>
+              <th class="num">Reject</th>
+              <th class="num">Deliver</th>
+              <th>Sub-Inv</th>
+              <th>Vendor</th>
+            </tr>
+          </thead>
+          <tbody id="grnTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB ADMIN -->
+  <div id="viewAdmin" style="display:none;">
+    <div class="admin-grid">
+      <div class="card">
+        <h2>1. Upload Data GRN Register (.xls Oracle)</h2>
+        <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Pilih 1–2 file .xls per proses agar browser ringan. Data lama tidak tertimpa.</p>
+        <div class="file-drop">
+          <input type="file" id="xlsFiles" accept=".xls,.xlsx,.html" multiple />
+        </div>
+        <button type="button" class="btn btn-success btn-full" id="btnUploadXls" onclick="prosesUploadXls()">Upload Data .xls ke Database</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Upload Scan PDF GRIN</h2>
+        <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Nama file wajib sesuai Nomor GRIN (contoh: <strong>2500459.pdf</strong>).</p>
+        <div class="file-drop">
+          <input type="file" id="pdfFiles" accept=".pdf" multiple />
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="btnUploadPdf" onclick="prosesUploadPdf()">Upload File PDF ke Storage</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Log Aktivitas Upload:</h2>
+      <div id="uploadLog" class="log-box">Siap menerima file .xls atau .pdf...</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">3. Daftar User &amp; Persetujuan Akses (Approval)</h2>
+        <button type="button" class="btn btn-outline" onclick="loadUsersList()">🔄 Refresh Daftar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Lengkap</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Tanggal Daftar</th>
+              <th>Aksi Approval</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL SCANNER QR ==================== -->
+<div id="scannerModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-head">
+      <h3>📷 Scan QR Label Bin Box</h3>
+      <button type="button" class="btn btn-outline" onclick="closeQrScanner()">Tutup</button>
+    </div>
+    <div id="qrReader" style="width:100%;"></div>
+    <p style="font-size:12px; color:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR Code pada rak / bin box gudang.</p>
+  </div>
+</div>
+
+<!-- ==================== MODAL GENERATOR LABEL QR ==================== -->
+<div id="qrGenModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>🏷️ Generator Cetak Label QR Bin Box</h3>
+      <button type="button" class="btn btn-outline" onclick="closeQrGenerator()">Tutup</button>
+    </div>
+    <div class="form-group">
+      <label>Masukkan Daftar Partcode / Item Code (pisahkan dengan baris baru atau koma)</label>
+      <textarea id="qrInputCodes" rows="4" placeholder="Contoh:&#10;PZA071QB01&#10;PXXMH10138&#10;RBR3070001"></textarea>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button type="button" class="btn btn-primary" onclick="generateQrLabels()">Buat Preview Label QR</button>
+      <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    </div>
+    <div id="printArea">
+      <div id="qrPreviewGrid" class="qr-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ================= KONFIGURASI SUPABASE =================
+  const SUPABASE_URL = "https://kwhpqknpxvemkagdvetr.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_uD1C_GANTI_DENGAN_KEY_LENGKAP_ANDA";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let authMode = 'login';
+  let currentProfile = null;
+  let html5QrScanner = null;
+
+  // ================= 1. SISTEM AUTH & PROFIL =================
+  function fullNameToEmail(name) {
+    const clean = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
+    return `${clean || 'user'}@tin.local`;
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+    document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+    document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Masuk ke Sistem' : 'Buat Akun Sekarang';
+    document.getElementById('authMsg').textContent = '';
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('authSubmitBtn');
+    const msg = document.getElementById('authMsg');
+    const fullName = document.getElementById('authFullName').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!fullName) return;
+    btn.disabled = true;
+    msg.style.color = '#475569';
+    msg.textContent = 'Memproses...';
+
+    const email = fullNameToEmail(fullName);
+
+    try {
+      if (authMode === 'register') {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
+        });
+        if (error) throw error;
+        msg.style.color = '#15803d';
+        msg.textContent = 'Akun berhasil dibuat! Memuat profil...';
+        await checkSession();
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await checkSession();
+      }
+    } catch (err) {
+      msg.style.color = '#dc2626';
+      msg.textContent = err.message.includes('Invalid login')
+        ? 'Nama lengkap atau password salah!'
+        : (err.message.includes('already registered') ? 'Nama ini sudah terdaftar, silakan pindah ke tab Login.' : err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function checkSession() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('loginRegisterBox').style.display = 'block';
+      document.getElementById('pendingBox').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'none';
+      return;
+    }
+
+    const { data: profile, error } = await sb
+      .from('user_profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .single();
+
+    if (error || !profile || profile.status !== 'approved') {
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('loginRegisterBox').style.display = 'none';
+      document.getElementById('pendingBox').style.display = 'block';
+      document.getElementById('pendingUserName').textContent =
+        profile?.full_name || session.user.user_metadata?.full_name || session.user.email;
+      document.getElementById('appScreen').style.display = 'none';
+      return;
+    }
+
+    currentProfile = profile;
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('topUserName').textContent = profile.full_name;
+    document.getElementById('topUserRole').textContent = profile.role.toUpperCase();
+
+    if (profile.role === 'admin') {
+      document.getElementById('navAdmin').style.display = 'inline-flex';
+      loadUsersList();
+    } else {
+      document.getElementById('navAdmin').style.display = 'none';
+    }
+
+    searchGrn();
+  }
+
+  async function logoutUser() {
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  function switchMainTab(tab) {
+    document.getElementById('navSearch').classList.toggle('active', tab === 'search');
+    document.getElementById('navAdmin').classList.toggle('active', tab === 'admin');
+    document.getElementById('viewSearch').style.display = tab === 'search' ? 'block' : 'none';
+    document.getElementById('viewAdmin').style.display = tab === 'admin' ? 'block' : 'none';
+  }
+
+  // ================= 2. PENCARIAN GRN & BUKA PDF =================
+  function resetSearch() {
+    document.getElementById('qItemCode').value = '';
+    document.getElementById('qDesc').value = '';
+    document.getElementById('qPo').value = '';
+    document.getElementById('qGrin').value = '';
+    document.getElementById('qOrg').value = '';
+    document.getElementById('qOnlyReject').checked = false;
+    searchGrn();
+  }
+
+  async function searchGrn() {
+    const tbody = document.getElementById('grnTableBody');
+    const countEl = document.getElementById('resultCount');
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;">Mencari data...</td></tr>';
+
+    let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(100);
+
+    const itemCode = document.getElementById('qItemCode').value.trim();
+    const desc = document.getElementById('qDesc').value.trim();
+    const po = document.getElementById('qPo').value.trim();
+    const grin = document.getElementById('qGrin').value.trim();
+    const org = document.getElementById('qOrg').value.trim();
+    const onlyReject = document.getElementById('qOnlyReject').checked;
+
+    if (itemCode) query = query.ilike('item_code', `%${itemCode}%`);
+    if (desc) query = query.ilike('item_desc', `%${desc}%`);
+    if (po) query = query.or(`po_no.ilike.%${po}%,pr_no.ilike.%${po}%`);
+    if (grin) query = query.ilike('receipt_no', `%${grin}%`);
+    if (org) query = query.eq('inv_org', org);
+    if (onlyReject) query = query.gt('reject_qty', 0);
+
+    const { data, error } = await query;
+    if (error) {
+      tbody.innerHTML = `<tr><td colspan="14" style="color:#dc2626;padding:16px;">Error: ${error.message}</td></tr>`;
+      return;
+    }
+
+    countEl.textContent = `Menampilkan ${data.length} hasil.`;
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#64748b;">Tidak ada data ditemukan.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(row => {
+      const rejHtml = Number(row.reject_qty) > 0
+        ? `<span class="reject-pill">${row.reject_qty}</span>`
+        : (row.reject_qty ?? 0);
+      const grinCell = row.receipt_no
+        ? `<a class="pdf-link" onclick="openGrinPdf('${row.receipt_no}')">📄 ${row.receipt_no}</a>`
+        : '-';
+      return `
+        <tr>
+          <td><strong>${row.inv_org || '-'}</strong></td>
+          <td>${grinCell}</td>
+          <td>${row.receipt_date || '-'}</td>
+          <td><strong>${row.po_no || '-'}</strong></td>
+          <td style="color:#64748b;">${row.pr_no || '-'}</td>
+          <td><strong>${row.item_code || '-'}</strong></td>
+          <td class="desc-cell">${row.item_desc || '-'}</td>
+          <td>${row.uom || '-'}</td>
+          <td class="num">${row.receive_qty ?? 0}</td>
+          <td class="num">${row.accept_qty ?? 0}</td>
+          <td class="num">${rejHtml}</td>
+          <td class="num"><strong>${row.deliver_qty ?? 0}</strong></td>
+          <td>${row.sub_inv || '-'}</td>
+          <td>${row.vendor_name || '-'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function openGrinPdf(receiptNo) {
+    const cleanNo = String(receiptNo).trim();
+    const fileName = `${cleanNo}.pdf`;
+    const { data, error } = await sb.storage.from('grin_pdfs').createSignedUrl(fileName, 120);
+    if (error || !data?.signedUrl) {
+      alert(`File PDF (${fileName}) belum tersedia di Storage atau gagal dibuka.`);
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  }
+
+  // ================= 3. PARSER & UPLOAD XLS ORACLE =================
+  function addLog(msg, color = '#38bdf8') {
+    const box = document.getElementById('uploadLog');
+    const time = new Date().toLocaleTimeString('id-ID');
+    box.innerHTML += `<div style="color:${color};">[${time}] ${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function cleanNum(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    const n = Number(String(val).replace(/,/g, '').trim());
+    return isNaN(n) ? 0 : n;
+  }
+
+  async function prosesUploadXls() {
+    const input = document.getElementById('xlsFiles');
+    const files = Array.from(input.files);
+    if (!files.length) return alert('Pilih minimal 1 file .xls terlebih dahulu!');
+
+    const btn = document.getElementById('btnUploadXls');
+    btn.disabled = true;
+
+    for (let fIdx = 0; fIdx < files.length; fIdx++) {
+      const file = files[fIdx];
+      addLog(`Membaca file (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+        let headerIdx = rows.findIndex(r =>
+          r.some(c => String(c).toLowerCase().includes('receipt no')) &&
+          r.some(c => String(c).toLowerCase().includes('item code'))
+        );
+
+        if (headerIdx === -1) {
+          addLog(`[GAGAL] Format header Oracle tidak dikenali di ${file.name}`, '#f87171');
+          continue;
+        }
+
+        const headers = rows[headerIdx].map(h => String(h).replace(/\s+/g, ' ').trim().toLowerCase());
+        const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
+
+        const idxOrg = findCol(['inv org', 'org']);
+        const idxRecNo = findCol(['receipt no', 'grin']);
+        const idxRecDate = findCol(['receipt date']);
+        const idxPoNo = findCol(['po no', 'po number']);
+        const idxPoDate = findCol(['po date']);
+        const idxBuyer = findCol(['buyer']);
+        const idxVenCode = findCol(['vendor code']);
+        const idxVenName = findCol(['vendor name']);
+        const idxPrNo = findCol(['pr no']);
+        const idxPrDate = findCol(['pr date']);
+        const idxPromDate = findCol(['promised date']);
+        const idxNeedDate = findCol(['need by date']);
+        const idxProjNo = findCol(['project no']);
+        const idxTaskNo = findCol(['task no']);
+        const idxItemCode = findCol(['item code']);
+        const idxUom = findCol(['uom']);
+        const idxDesc = findCol(['item desc', 'description']);
+        const idxCat = findCol(['item category', 'category']);
+        const idxRecQty = findCol(['receive qty']);
+        const idxAccQty = findCol(['accept qty']);
+        const idxRejQty = findCol(['reject qty']);
+        const idxDelQty = findCol(['deliver qty']);
+        const idxPrice = findCol(['unit price']);
+        const idxCurr = findCol(['currency']);
+        const idxSubInv = findCol(['sub- inv', 'sub-inv', 'subinv']);
+        const idxCreatedBy = findCol(['receipt created by']);
+
+        const recordsMap = new Map();
+
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          const recNo = idxRecNo > -1 ? String(r[idxRecNo]).trim() : '';
+          const itemCode = idxItemCode > -1 ? String(r[idxItemCode]).trim() : '';
+          if (!recNo && !itemCode) continue;
+          if (recNo.toLowerCase().includes('total')) continue;
+
+          let rawSubInv = idxSubInv > -1 ? String(r[idxSubInv]).trim() : '';
+          let rawCreatedBy = idxCreatedBy > -1 ? String(r[idxCreatedBy]).trim() : '';
+
+          if (rawSubInv && (rawSubInv.includes(',') || !/^(CP|CM|TIN|WH|RM|FG)/i.test(rawSubInv))) {
+            if (!rawCreatedBy) rawCreatedBy = rawSubInv;
+            rawSubInv = '';
+          }
+
+          const recQty = idxRecQty > -1 ? cleanNum(r[idxRecQty]) : 0;
+          const accQty = idxAccQty > -1 ? cleanNum(r[idxAccQty]) : 0;
+          const rejQty = idxRejQty > -1 ? cleanNum(r[idxRejQty]) : 0;
+          const delQty = idxDelQty > -1 ? cleanNum(r[idxDelQty]) : 0;
+          const poNo = idxPoNo > -1 ? String(r[idxPoNo]).trim() : '';
+
+          const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+
+          recordsMap.set(recordHash, {
+            record_hash: recordHash,
+            inv_org: idxOrg > -1 ? String(r[idxOrg]).trim() : '',
+            receipt_no: recNo,
+            receipt_date: idxRecDate > -1 ? String(r[idxRecDate]).trim() : '',
+            po_no: poNo,
+            po_date: idxPoDate > -1 ? String(r[idxPoDate]).trim() : '',
+            buyer: idxBuyer > -1 ? String(r[idxBuyer]).trim() : '',
+            vendor_code: idxVenCode > -1 ? String(r[idxVenCode]).trim() : '',
+            vendor_name: idxVenName > -1 ? String(r[idxVenName]).trim() : '',
+            pr_no: idxPrNo > -1 ? String(r[idxPrNo]).trim() : '',
+            pr_date: idxPrDate > -1 ? String(r[idxPrDate]).trim() : '',
+            promised_date: idxPromDate > -1 ? String(r[idxPromDate]).trim() : '',
+            need_by_date: idxNeedDate > -1 ? String(r[idxNeedDate]).trim() : '',
+            project_no: idxProjNo > -1 ? String(r[idxProjNo]).trim() : '',
+            task_no: idxTaskNo > -1 ? String(r[idxTaskNo]).trim() : '',
+            item_code: itemCode,
+            uom: idxUom > -1 ? String(r[idxUom]).trim() : '',
+            item_desc: idxDesc > -1 ? String(r[idxDesc]).trim() : '',
+            item_category: idxCat > -1 ? String(r[idxCat]).trim() : '',
+            receive_qty: recQty,
+            accept_qty: accQty,
+            reject_qty: rejQty,
+            deliver_qty: delQty,
+            unit_price: idxPrice > -1 ? cleanNum(r[idxPrice]) : 0,
+            currency_code: idxCurr > -1 ? String(r[idxCurr]).trim() : '',
+            sub_inv: rawSubInv,
+            receipt_created_by: rawCreatedBy
+          });
+        }
+
+        const payload = Array.from(recordsMap.values());
+        const chunkSize = 250;
+        for (let c = 0; c < payload.length; c += chunkSize) {
+          const chunk = payload.slice(c, c + chunkSize);
+          const { error } = await sb.from('grn_register').upsert(chunk, { onConflict: 'record_hash' });
+          if (error) throw error;
+        }
+
+        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan/diperbarui.`, '#34d399');
+      } catch (err) {
+        addLog(`[GAGAL] ${file.name}: ${err.message}`, '#f87171');
+      }
+    }
+
+    btn.disabled = false;
+    input.value = '';
+    searchGrn();
+  }
+
+  // ================= 4. UPLOAD MASSAL PDF GRIN =================
+  async function prosesUploadPdf() {
+    const input = document.getElementById('pdfFiles');
+    const files = Array.from(input.files);
+    if (!files.length) return alert('Pilih minimal 1 file PDF terlebih dahulu!');
+
+    const btn = document.getElementById('btnUploadPdf');
+    btn.disabled = true;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const cleanName = file.name.trim();
+      const { error } = await sb.storage.from('grin_pdfs').upload(cleanName, file, {
+        upsert: true,
+        contentType: 'application/pdf'
+      });
+
+      if (error) {
+        addLog(`[GAGAL] (${i + 1}/${files.length}) ${cleanName}: ${error.message}`, '#f87171');
+      } else {
+        addLog(`[OK] (${i + 1}/${files.length}) ${cleanName} tersimpan.`, '#34d399');
+      }
+    }
+
+    btn.disabled = false;
+    input.value = '';
+  }
+
+  // ================= 5. APPROVAL & ROLE USER =================
+  async function loadUsersList() {
+    const tbody = document.getElementById('usersTableBody');
+    const { data, error } = await sb
+      .from('user_profiles')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#dc2626;">${error.message}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = data.map(u => {
+      const tgl = new Date(u.created_at).toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      const isSelf = currentProfile && u.id === currentProfile.id;
+      let actions = '';
+      if (!isSelf) {
+        actions += u.status !== 'approved'
+          ? `<button class="btn btn-success" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', '${u.role}')">✅ Approve</button> `
+          : `<button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'rejected', '${u.role}')">✖ Nonaktifkan</button> `;
+        actions += u.role !== 'admin'
+          ? `<button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'admin')">Jadikan Admin</button>`
+          : `<button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'user')">Jadikan User</button>`;
+      }
+
+      return `
+        <tr>
+          <td><strong>${u.full_name}</strong></td>
+          <td><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+          <td><span class="badge badge-${u.status}">${u.status}</span></td>
+          <td>${tgl}</td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function updateUser(userId, status, role) {
+    const { error } = await sb.from('user_profiles').update({ status, role }).eq('id', userId);
+    if (error) return alert('Gagal update user: ' + error.message);
+    loadUsersList();
+  }
+
+  // ================= 6. SCANNER QR & GENERATOR LABEL =================
+  function openQrScanner() {
+    document.getElementById('scannerModal').classList.add('open');
+    html5QrScanner = new Html5Qrcode('qrReader');
+    html5QrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 230, height: 230 } },
+      (decodedText) => {
+        closeQrScanner();
+        document.getElementById('qItemCode').value = decodedText.trim();
+        switchMainTab('search');
+        searchGrn();
+      },
+      () => {}
+    ).catch(err => alert('Kamera tidak dapat diakses: ' + err));
+  }
+
+  function closeQrScanner() {
+    document.getElementById('scannerModal').classList.remove('open');
+    if (html5QrScanner) {
+      html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+    }
+  }
+
+  function openQrGenerator() {
+    document.getElementById('qrGenModal').classList.add('open');
+  }
+
+  function closeQrGenerator() {
+    document.getElementById('qrGenModal').classList.remove('open');
+  }
+
+  async function generateQrLabels() {
+    const raw = document.getElementById('qrInputCodes').value;
+    const codes = raw.split(/[\n,]+/).map(c => c.trim()).filter(Boolean);
+    if (!codes.length) return alert('Masukkan minimal 1 Partcode!');
+
+    const grid = document.getElementById('qrPreviewGrid');
+    grid.innerHTML = '<p style="font-size:12px;">Mengambil deskripsi item dari database...</p>';
+
+    const { data } = await sb
+      .from('grn_register')
+      .select('item_code, item_desc, sub_inv')
+      .in('item_code', codes);
+
+    const infoMap = new Map();
+    (data || []).forEach(d => {
+      if (!infoMap.has(d.item_code)) infoMap.set(d.item_code, d);
+    });
+
+    grid.innerHTML = '';
+    codes.forEach((code, idx) => {
+      const info = infoMap.get(code) || {};
+      const card = document.createElement('div');
+      card.className = 'qr-label-card';
+      card.innerHTML = `
+        <div id="qrCanvas_${idx}"></div>
+        <div class="qr-label-info">
+          <div class="qr-label-code">${code}</div>
+          <div class="qr-label-desc">${info.item_desc || 'Item Warehouse TIN'}</div>
+          <div class="qr-label-loc">Loc: ${info.sub_inv || 'WAREHOUSE'}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+      new QRCode(document.getElementById(`qrCanvas_${idx}`), {
+        text: code,
+        width: 72,
+        height: 72,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    });
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
