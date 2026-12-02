@@ -246,7 +246,7 @@
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
-    <p class="auth-sub">GRN Lookup</p>
+    <p class="auth-sub">GRN Lookup — TIN Cilegon</p>
 
     <div id="loginRegisterBox">
       <div class="auth-tabs">
@@ -306,10 +306,10 @@
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
         <h2>SEARCH</h2>
-        <p>Ketik kata kunci yang akan dicari (contoh: <strong>GRIN No</strong>), Partcode, PO, atau Vendor Name</p>
+        <p>Ketik kata kunci (contoh: <strong>GRIN No</strong>), Partcode, PO, atau Vendor Name</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: PO No, GRIN No, Partcode atau Vendor Name" onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: GRIN No, PO No, atau Partcode" onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -666,7 +666,7 @@
     if (tab === 'admin') loadUsersList();
   }
 
-  // ================= 2. FAST MULTI-KEYWORD SEARCH & DETAIL MODAL =================
+  // ================= 2. FAST RPC MULTI-KEYWORD SEARCH & DETAIL MODAL =================
   function hasActiveQuery() {
     return Boolean(
       document.getElementById('qUniversal').value.trim() ||
@@ -707,30 +707,12 @@
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;">Memuat...</td></tr>';
     mBody.innerHTML = '<p style="text-align:center;color:#64748b;">Memuat...</p>';
 
-    let query = sb
-      .from('grn_register')
-      .select('id, receipt_no, receipt_date, po_no, item_code, item_desc, deliver_qty, receive_qty, reject_qty, uom, sub_inv')
-      .order('id', { ascending: false })
-      .limit(80);
+    const { data, error } = await sb.rpc('search_grn_fast', {
+      p_query: q,
+      p_org: org,
+      p_only_reject: onlyReject
+    });
 
-    if (q) {
-      const tokens = q.split(/\s+/).map(t => t.replace(/[,()]/g, '').trim()).filter(t => t.length >= 2);
-      if (tokens.length === 1) {
-        const kw = tokens[0];
-        query = query.or(
-          `item_code.ilike.%${kw}%,item_desc.ilike.%${kw}%,po_no.ilike.%${kw}%,receipt_no.ilike.%${kw}%`
-        );
-      } else if (tokens.length > 1) {
-        const andConditions = tokens.map(kw =>
-          `or(item_code.ilike.%${kw}%,item_desc.ilike.%${kw}%,po_no.ilike.%${kw}%,receipt_no.ilike.%${kw}%)`
-        ).join(',');
-        query = query.and(andConditions);
-      }
-    }
-    if (org) query = query.ilike('inv_org', `%${org}%`);
-    if (onlyReject) query = query.gt('reject_qty', 0);
-
-    const { data, error } = await query;
     if (error) {
       countEl.textContent = 'Gagal memuat data';
       tbody.innerHTML = `<tr><td colspan="6" style="color:#dc2626;padding:16px;">${error.message}</td></tr>`;
