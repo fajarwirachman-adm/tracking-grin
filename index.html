@@ -1056,7 +1056,7 @@
     return isNaN(n) ? 0 : n;
   }
 
-  async function prosesUploadXls() {
+ async function prosesUploadXls() {
     const input = document.getElementById('xlsFiles');
     const files = Array.from(input.files);
     if (!files.length) return alert('Pilih minimal 1 file .xls terlebih dahulu!');
@@ -1064,123 +1064,230 @@
     const btn = document.getElementById('btnUploadXls');
     btn.disabled = true;
 
+    const norm = (val) => String(val ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
       addLog(`Membaca file (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
 
       try {
         const buf = await file.arrayBuffer();
-    const textSample = new TextDecoder('utf-8').decode(buf.slice(0, 500)).trim().toLowerCase();
-    let wb;
-    if (textSample.startsWith('<html') || textSample.startsWith('<?xml') || textSample.includes('<table')) {
-      const fullText = new TextDecoder('utf-8').decode(buf);
-      wb = XLSX.read(fullText, { type: 'string' });
-    } else {
-      wb = XLSX.read(buf, { type: 'array' });
-    }
-
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-
-    const norm = (val) => String(val ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
-
-    let headerIdx = rows.findIndex(r =>
-      r.some(c => norm(c).includes('receipt no') || norm(c).includes('grin')) &&
-      r.some(c => norm(c).includes('item code') || norm(c).includes('po no'))
-    );
-
-    if (headerIdx === -1) {
-      addLog(`[GAGAL] Format header Oracle tidak dikenali di ${file.name}`, '#f87171');
-      continue;
-    }
-
-        const headers = rows[headerIdx].map(h => String(h).replace(/\s+/g, ' ').trim().toLowerCase());
-        const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
-
-        const idxOrg = findCol(['inv org', 'org']);
-        const idxRecNo = findCol(['receipt no', 'grin']);
-        const idxRecDate = findCol(['receipt date']);
-        const idxPoNo = findCol(['po no', 'po number']);
-        const idxPoDate = findCol(['po date']);
-        const idxBuyer = findCol(['buyer']);
-        const idxVenCode = findCol(['vendor code']);
-        const idxVenName = findCol(['vendor name']);
-        const idxPrNo = findCol(['pr no']);
-        const idxPrDate = findCol(['pr date']);
-        const idxPromDate = findCol(['promised date']);
-        const idxNeedDate = findCol(['need by date']);
-        const idxProjNo = findCol(['project no']);
-        const idxTaskNo = findCol(['task no']);
-        const idxItemCode = findCol(['item code']);
-        const idxUom = findCol(['uom']);
-        const idxDesc = findCol(['item desc', 'description']);
-        const idxCat = findCol(['item category', 'category']);
-        const idxRecQty = findCol(['receive qty']);
-        const idxAccQty = findCol(['accept qty']);
-        const idxRejQty = findCol(['reject qty']);
-        const idxDelQty = findCol(['deliver qty']);
-        const idxPrice = findCol(['unit price']);
-        const idxCurr = findCol(['currency']);
-        const idxSubInv = findCol(['sub- inv', 'sub-inv', 'subinv']);
-        const idxCreatedBy = findCol(['receipt created by']);
+        const rawText = new TextDecoder('utf-8').decode(buf);
+        const isHtml = /<html|<table/i.test(rawText.slice(0, 1500));
 
         const recordsMap = new Map();
 
-        for (let i = headerIdx + 1; i < rows.length; i++) {
-          const r = rows[i];
-          const recNo = idxRecNo > -1 ? String(r[idxRecNo]).trim() : '';
-          const itemCode = idxItemCode > -1 ? String(r[idxItemCode]).trim() : '';
-          if (!recNo && !itemCode) continue;
-          if (recNo.toLowerCase().includes('total')) continue;
+        if (isHtml) {
+          // Parser khusus HTML Oracle BI Publisher (menjaga urutan kolom meski ada sub-table PR/GL)
+          const doc = new DOMParser().parseFromString(rawText, 'text/html');
+          const tables = Array.from(doc.querySelectorAll('table'));
 
-          let rawSubInv = idxSubInv > -1 ? String(r[idxSubInv]).trim() : '';
-          let rawCreatedBy = idxCreatedBy > -1 ? String(r[idxCreatedBy]).trim() : '';
+          let mainTable = null;
+          let headerRowIdx = -1;
+          let headerCells = [];
 
-          if (rawSubInv && (rawSubInv.includes(',') || !/^(CP|CM|TIN|WH|RM|FG)/i.test(rawSubInv))) {
-            if (!rawCreatedBy) rawCreatedBy = rawSubInv;
-            rawSubInv = '';
+          for (const tbl of tables) {
+            const directRows = Array.from(tbl.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+            for (let rIdx = 0; rIdx < directRows.length; rIdx++) {
+              const cells = Array.from(directRows[rIdx].querySelectorAll(':scope > th, :scope > td'));
+              const texts = cells.map(c => norm(c.textContent).toLowerCase());
+              if (texts.some(t => t.includes('receipt no')) && texts.some(t => t.includes('item code'))) {
+                mainTable = tbl;
+                headerRowIdx = rIdx;
+                headerCells = texts;
+                break;
+              }
+            }
+            if (mainTable) break;
           }
 
-          const recQty = idxRecQty > -1 ? cleanNum(r[idxRecQty]) : 0;
-          const accQty = idxAccQty > -1 ? cleanNum(r[idxAccQty]) : 0;
-          const rejQty = idxRejQty > -1 ? cleanNum(r[idxRejQty]) : 0;
-          const delQty = idxDelQty > -1 ? cleanNum(r[idxDelQty]) : 0;
-          const poNo = idxPoNo > -1 ? String(r[idxPoNo]).trim() : '';
+          if (!mainTable) {
+            addLog(`[GAGAL] Tabel utama GRN tidak ditemukan di ${file.name}`, '#f87171');
+            continue;
+          }
 
-          const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+          const findCol = (keywords) => headerCells.findIndex(h => keywords.some(k => h === k || h.includes(k)));
 
-          recordsMap.set(recordHash, {
-            record_hash: recordHash,
-            inv_org: idxOrg > -1 ? String(r[idxOrg]).trim() : '',
-            receipt_no: recNo,
-            receipt_date: idxRecDate > -1 ? String(r[idxRecDate]).trim() : '',
-            po_no: poNo,
-            po_date: idxPoDate > -1 ? String(r[idxPoDate]).trim() : '',
-            buyer: idxBuyer > -1 ? String(r[idxBuyer]).trim() : '',
-            vendor_code: idxVenCode > -1 ? String(r[idxVenCode]).trim() : '',
-            vendor_name: idxVenName > -1 ? String(r[idxVenName]).trim() : '',
-            pr_no: idxPrNo > -1 ? String(r[idxPrNo]).trim() : '',
-            pr_date: idxPrDate > -1 ? String(r[idxPrDate]).trim() : '',
-            promised_date: idxPromDate > -1 ? String(r[idxPromDate]).trim() : '',
-            need_by_date: idxNeedDate > -1 ? String(r[idxNeedDate]).trim() : '',
-            project_no: idxProjNo > -1 ? String(r[idxProjNo]).trim() : '',
-            task_no: idxTaskNo > -1 ? String(r[idxTaskNo]).trim() : '',
-            item_code: itemCode,
-            uom: idxUom > -1 ? String(r[idxUom]).trim() : '',
-            item_desc: idxDesc > -1 ? String(r[idxDesc]).trim() : '',
-            item_category: idxCat > -1 ? String(r[idxCat]).trim() : '',
-            receive_qty: recQty,
-            accept_qty: accQty,
-            reject_qty: rejQty,
-            deliver_qty: delQty,
-            unit_price: idxPrice > -1 ? cleanNum(r[idxPrice]) : 0,
-            currency_code: idxCurr > -1 ? String(r[idxCurr]).trim() : '',
-            sub_inv: rawSubInv,
-            receipt_created_by: rawCreatedBy
-          });
+          const idxOrg = findCol(['inv org', 'org']);
+          const idxRecNo = findCol(['receipt no', 'grin']);
+          const idxRecDate = findCol(['receipt date']);
+          const idxPoNo = findCol(['po no', 'po number']);
+          const idxPoDate = findCol(['po date']);
+          const idxBuyer = findCol(['buyer']);
+          const idxVenCode = findCol(['vendor code']);
+          const idxVenName = findCol(['vendor name']);
+          const idxPrBlock = findCol(['pr no']);
+          const idxItemCode = findCol(['item code']);
+          const idxUom = findCol(['uom']);
+          const idxDesc = findCol(['item desc', 'description']);
+          const idxCat = findCol(['item category', 'category']);
+          const idxRecQty = findCol(['receive qty']);
+          const idxAccQty = findCol(['accept qty']);
+          const idxRejQty = findCol(['reject qty']);
+          const idxDelQty = findCol(['deliver qty']);
+          const idxPrice = findCol(['unit price']);
+          const idxCurr = findCol(['currency']);
+          const idxSubInv = findCol(['sub- inv', 'sub-inv', 'subinv']);
+          const idxCreatedBy = findCol(['receipt created by']);
+
+          const allDirectRows = Array.from(mainTable.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+
+          for (let i = headerRowIdx + 1; i < allDirectRows.length; i++) {
+            const cells = Array.from(allDirectRows[i].querySelectorAll(':scope > th, :scope > td'));
+            if (cells.length < 10) continue; // Lewati baris sub-table yang terpisah
+
+            const getVal = (idx) => (idx > -1 && cells[idx]) ? norm(cells[idx].textContent) : '';
+
+            const recNo = getVal(idxRecNo);
+            const itemCode = getVal(idxItemCode);
+            if (!recNo && !itemCode) continue;
+            if (recNo.toLowerCase().includes('total') || recNo.toLowerCase().includes('receipt no')) continue;
+
+            // Ambil 6 nilai dari sub-table PR (PR No, PR Date, Promised Date, Need By Date, Project No, Task No)
+            let prNo = '', prDate = '', promDate = '', needDate = '', projNo = '', taskNo = '';
+            if (idxPrBlock > -1 && cells[idxPrBlock]) {
+              const subCells = Array.from(cells[idxPrBlock].querySelectorAll('td, th')).map(c => norm(c.textContent));
+              if (subCells.length >= 4) {
+                [prNo, prDate, promDate, needDate, projNo = '', taskNo = ''] = subCells;
+              }
+            }
+
+            const recQty = cleanNum(getVal(idxRecQty));
+            const accQty = cleanNum(getVal(idxAccQty));
+            const rejQty = cleanNum(getVal(idxRejQty));
+            const delQty = cleanNum(getVal(idxDelQty));
+            const poNo = getVal(idxPoNo);
+
+            const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+
+            recordsMap.set(recordHash, {
+              record_hash: recordHash,
+              inv_org: getVal(idxOrg),
+              receipt_no: recNo,
+              receipt_date: getVal(idxRecDate),
+              po_no: poNo,
+              po_date: getVal(idxPoDate),
+              buyer: getVal(idxBuyer),
+              vendor_code: getVal(idxVenCode),
+              vendor_name: getVal(idxVenName),
+              pr_no: prNo,
+              pr_date: prDate,
+              promised_date: promDate,
+              need_by_date: needDate,
+              project_no: projNo,
+              task_no: taskNo,
+              item_code: itemCode,
+              uom: getVal(idxUom),
+              item_desc: getVal(idxDesc),
+              item_category: getVal(idxCat),
+              receive_qty: recQty,
+              accept_qty: accQty,
+              reject_qty: rejQty,
+              deliver_qty: delQty,
+              unit_price: cleanNum(getVal(idxPrice)),
+              currency_code: getVal(idxCurr),
+              sub_inv: getVal(idxSubInv),
+              receipt_created_by: getVal(idxCreatedBy)
+            });
+          }
+        } else {
+          // Fallback jika suatu saat upload file .xlsx biner standar
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          let headerIdx = rows.findIndex(r =>
+            r.some(c => norm(c).toLowerCase().includes('receipt no')) &&
+            r.some(c => norm(c).toLowerCase().includes('item code'))
+          );
+
+          if (headerIdx === -1) {
+            addLog(`[GAGAL] Format header Oracle tidak dikenali di ${file.name}`, '#f87171');
+            continue;
+          }
+
+          const headers = rows[headerIdx].map(h => norm(h).toLowerCase());
+          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
+
+          const idxOrg = findCol(['inv org', 'org']);
+          const idxRecNo = findCol(['receipt no', 'grin']);
+          const idxRecDate = findCol(['receipt date']);
+          const idxPoNo = findCol(['po no', 'po number']);
+          const idxPoDate = findCol(['po date']);
+          const idxBuyer = findCol(['buyer']);
+          const idxVenCode = findCol(['vendor code']);
+          const idxVenName = findCol(['vendor name']);
+          const idxPrNo = findCol(['pr no']);
+          const idxPrDate = findCol(['pr date']);
+          const idxPromDate = findCol(['promised date']);
+          const idxNeedDate = findCol(['need by date']);
+          const idxProjNo = findCol(['project no']);
+          const idxTaskNo = findCol(['task no']);
+          const idxItemCode = findCol(['item code']);
+          const idxUom = findCol(['uom']);
+          const idxDesc = findCol(['item desc', 'description']);
+          const idxCat = findCol(['item category', 'category']);
+          const idxRecQty = findCol(['receive qty']);
+          const idxAccQty = findCol(['accept qty']);
+          const idxRejQty = findCol(['reject qty']);
+          const idxDelQty = findCol(['deliver qty']);
+          const idxPrice = findCol(['unit price']);
+          const idxCurr = findCol(['currency']);
+          const idxSubInv = findCol(['sub- inv', 'sub-inv', 'subinv']);
+          const idxCreatedBy = findCol(['receipt created by']);
+
+          for (let i = headerIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const recNo = idxRecNo > -1 ? norm(r[idxRecNo]) : '';
+            const itemCode = idxItemCode > -1 ? norm(r[idxItemCode]) : '';
+            if (!recNo && !itemCode) continue;
+            if (recNo.toLowerCase().includes('total')) continue;
+
+            const recQty = idxRecQty > -1 ? cleanNum(r[idxRecQty]) : 0;
+            const accQty = idxAccQty > -1 ? cleanNum(r[idxAccQty]) : 0;
+            const rejQty = idxRejQty > -1 ? cleanNum(r[idxRejQty]) : 0;
+            const delQty = idxDelQty > -1 ? cleanNum(r[idxDelQty]) : 0;
+            const poNo = idxPoNo > -1 ? norm(r[idxPoNo]) : '';
+            const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+
+            recordsMap.set(recordHash, {
+              record_hash: recordHash,
+              inv_org: idxOrg > -1 ? norm(r[idxOrg]) : '',
+              receipt_no: recNo,
+              receipt_date: idxRecDate > -1 ? norm(r[idxRecDate]) : '',
+              po_no: poNo,
+              po_date: idxPoDate > -1 ? norm(r[idxPoDate]) : '',
+              buyer: idxBuyer > -1 ? norm(r[idxBuyer]) : '',
+              vendor_code: idxVenCode > -1 ? norm(r[idxVenCode]) : '',
+              vendor_name: idxVenName > -1 ? norm(r[idxVenName]) : '',
+              pr_no: idxPrNo > -1 ? norm(r[idxPrNo]) : '',
+              pr_date: idxPrDate > -1 ? norm(r[idxPrDate]) : '',
+              promised_date: idxPromDate > -1 ? norm(r[idxPromDate]) : '',
+              need_by_date: idxNeedDate > -1 ? norm(r[idxNeedDate]) : '',
+              project_no: idxProjNo > -1 ? norm(r[idxProjNo]) : '',
+              task_no: idxTaskNo > -1 ? norm(r[idxTaskNo]) : '',
+              item_code: itemCode,
+              uom: idxUom > -1 ? norm(r[idxUom]) : '',
+              item_desc: idxDesc > -1 ? norm(r[idxDesc]) : '',
+              item_category: idxCat > -1 ? norm(r[idxCat]) : '',
+              receive_qty: recQty,
+              accept_qty: accQty,
+              reject_qty: rejQty,
+              deliver_qty: delQty,
+              unit_price: idxPrice > -1 ? cleanNum(r[idxPrice]) : 0,
+              currency_code: idxCurr > -1 ? norm(r[idxCurr]) : '',
+              sub_inv: idxSubInv > -1 ? norm(r[idxSubInv]) : '',
+              receipt_created_by: idxCreatedBy > -1 ? norm(r[idxCreatedBy]) : ''
+            });
+          }
         }
 
         const payload = Array.from(recordsMap.values());
+        if (!payload.length) {
+          addLog(`[PERINGATAN] ${file.name}: Tidak ada baris data GRN yang terbaca.`, '#fbbf24');
+          continue;
+        }
+
         for (let c = 0; c < payload.length; c += 250) {
           const { error } = await sb.from('grn_register').upsert(payload.slice(c, c + 250), { onConflict: 'record_hash' });
           if (error) throw error;
