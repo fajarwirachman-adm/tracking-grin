@@ -327,7 +327,7 @@
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-ntent:space-between; align-items:center; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0;">3. Daftar User &amp; Persetujuan Akses (Approval)</h2>
         <button type="button" class="btn btn-outline" onclick="loadUsersList()">🔄 Refresh Daftar</button>
       </div>
@@ -357,7 +357,7 @@
       <button type="button" class="btn btn-outline" onclick="closeQrScanner()">Tutup</button>
     </div>
     <div id="qrReader" style="width:100%;"></div>
-    <p style="font-size:12px; lor:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR de pada rak / bin box gudang.</p>
+    <p style="font-size:12px; color:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR Code pada rak / bin box gudang.</p>
   </div>
 </div>
 
@@ -369,8 +369,8 @@
       <button type="button" class="btn btn-outline" onclick="closeQrGenerator()">Tutup</button>
     </div>
     <div class="form-group">
-      <label>Masukkan Daftar Partde / Item de (pisahkan dengan baris baru atau koma)</label>
-      <textarea id="qrInputdes" rows="4" placeholder="ntoh:&#10;PZA071QB01&#10;PXXMH10138&#10;RBR3070001"></textarea>
+      <label>Masukkan Daftar Partcode / Item Code (pisahkan dengan baris baru atau koma)</label>
+      <textarea id="qrInputCodes" rows="4" placeholder="Contoh:&#10;PZA071QB01&#10;PXXMH10138&#10;RBR3070001"></textarea>
     </div>
     <div style="display:flex; gap:8px; margin-bottom:12px;">
       <button type="button" class="btn btn-primary" onclick="generateQrLabels()">Buat Preview Label QR</button>
@@ -385,7 +385,7 @@
 <script>
   // ================= KONFIGURASI SUPABASE =================
   const SUPABASE_URL = "https://kwhpqknpxvemkagdvetr.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_uD1CCS9f5m6maYNsgHi8GQ_6FKcPBB4";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3aHBxa25weHZlbWthZ2R2ZXRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MTgwNjQsImV4cCI6MjExMDk5NDA2NH0.wS3thUwd8wpJzxZ05NaBqhqpLf-NzL5dd8z3MEt_C7w";
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let authMode = 'login';
