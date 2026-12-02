@@ -305,11 +305,11 @@
     <!-- ==================== VIEW 1: PENCARIAN UMUM ==================== -->
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
-        <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
-        <p>Ketik beberapa kata kunci sekaligus (contoh: <strong>flange cl300</strong>), Partcode, PO, atau GRIN No.</p>
+        <h2>Search</h2>
+        <p>Ketik beberapa kata kunci sekaligus (contoh: <strong>GRIN No</strong>), Partcode, PO, atau Vendor Name</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: GRIN No, Partcode, PO No, atau Vendor Name." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
