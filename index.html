@@ -1070,19 +1070,29 @@
 
       try {
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    const textSample = new TextDecoder('utf-8').decode(buf.slice(0, 500)).trim().toLowerCase();
+    let wb;
+    if (textSample.startsWith('<html') || textSample.startsWith('<?xml') || textSample.includes('<table')) {
+      const fullText = new TextDecoder('utf-8').decode(buf);
+      wb = XLSX.read(fullText, { type: 'string' });
+    } else {
+      wb = XLSX.read(buf, { type: 'array' });
+    }
 
-        let headerIdx = rows.findIndex(r =>
-          r.some(c => String(c).toLowerCase().includes('receipt no')) &&
-          r.some(c => String(c).toLowerCase().includes('item code'))
-        );
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-        if (headerIdx === -1) {
-          addLog(`[GAGAL] Format header Oracle tidak dikenali di ${file.name}`, '#f87171');
-          continue;
-        }
+    const norm = (val) => String(val ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+    let headerIdx = rows.findIndex(r =>
+      r.some(c => norm(c).includes('receipt no') || norm(c).includes('grin')) &&
+      r.some(c => norm(c).includes('item code') || norm(c).includes('po no'))
+    );
+
+    if (headerIdx === -1) {
+      addLog(`[GAGAL] Format header Oracle tidak dikenali di ${file.name}`, '#f87171');
+      continue;
+    }
 
         const headers = rows[headerIdx].map(h => String(h).replace(/\s+/g, ' ').trim().toLowerCase());
         const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
