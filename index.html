@@ -786,9 +786,8 @@
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
-  const clean = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-  return `${clean || 'user'}@tin.local`;
-}
+    const clean = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    return `${clean || 'user'}@tin.local`;
   }
 
   function switchAuthTab(mode) {
@@ -1124,7 +1123,6 @@
 
     const orgFilter = document.getElementById('auditOrgFilter').value;
 
-    // 1. Ambil seluruh file PDF yang ada di bucket 'grin_pdfs'
     existingPdfSet = new Set();
     let offset = 0;
     while (true) {
@@ -1143,7 +1141,6 @@
       offset += 1000;
     }
 
-    // 2. Ambil seluruh baris GRIN beserta receive_qty dan reject_qty
     let allRows = [];
     let from = 0;
     const step = 1000;
@@ -1164,7 +1161,6 @@
       from += step;
     }
 
-    // 3. Agregasi per Nomor GRIN untuk mendeteksi Full Reject (total receive == total reject)
     rawAuditGrinMap = new Map();
     allRows.forEach(r => {
       const no = String(r.receipt_no || '').trim();
@@ -2041,4 +2037,57 @@
       { fps: 10, qrbox: { width: 220, height: 220 } },
       (decodedText) => {
         closeQrScanner();
-        document.getElementById('qUniversal').value = decodedText.trim
+        document.getElementById('qUniversal').value = decodedText.trim();
+        switchMainTab('search');
+        searchGrn();
+      },
+      () => {}
+    ).catch(err => alert('Kamera tidak dapat diakses: ' + err));
+  }
+
+  function closeQrScanner() {
+    document.getElementById('scannerModal').classList.remove('open');
+    if (html5QrScanner) {
+      html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+    }
+  }
+
+  function openQrGenerator() { document.getElementById('qrGenModal').classList.add('open'); }
+  function closeQrGenerator() { document.getElementById('qrGenModal').classList.remove('open'); }
+
+  async function generateQrLabels() {
+    const raw = document.getElementById('qrInputCodes').value;
+    const codes = raw.split(/[\n,]+/).map(c => c.trim()).filter(Boolean);
+    if (!codes.length) return alert('Masukkan minimal 1 Partcode!');
+
+    const grid = document.getElementById('qrPreviewGrid');
+    grid.innerHTML = '<p style="font-size:12px;">Memuat data...</p>';
+
+    const { data } = await sb.from('grn_register').select('item_code, item_desc, sub_inv').in('item_code', codes);
+    const infoMap = new Map();
+    (data || []).forEach(d => { if (!infoMap.has(d.item_code)) infoMap.set(d.item_code, d); });
+
+    grid.innerHTML = '';
+    codes.forEach((code, idx) => {
+      const info = infoMap.get(code) || {};
+      const card = document.createElement('div');
+      card.className = 'qr-label-card';
+      card.innerHTML = `
+        <div id="qrCanvas_${idx}"></div>
+        <div>
+          <div class="qr-label-code">${code}</div>
+          <div class="qr-label-desc">${info.item_desc || 'Item Warehouse TIN'}</div>
+          <div class="qr-label-loc">Loc: ${info.sub_inv || 'WAREHOUSE'}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+      new QRCode(document.getElementById(`qrCanvas_${idx}`), {
+        text: code, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.M
+      });
+    });
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
