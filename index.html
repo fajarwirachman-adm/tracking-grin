@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRACKING RECEIPT - WAREHOUSE TIN CILEGON</title>
+  <title>TRACKING RECEIPT — TIN Cilegon</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --primary: #1e293b;
+      --primary: #0f172a;
       --accent: #2563eb;
+      --accent-hover: #1d4ed8;
       --success: #10b981;
       --warning: #f59e0b;
       --danger: #ef4444;
-      --bg: #f1f5f9;
+      --bg: #f8fafc;
       --card: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
@@ -30,111 +31,152 @@
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     }
     .auth-card {
-      background: var(--card); width: 100%; max-width: 420px; border-radius: 14px; padding: 28px;
+      background: var(--card); width: 100%; max-width: 400px; border-radius: 16px; padding: 28px;
       box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
     }
     .auth-title { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary); text-align: center; }
     .auth-sub { margin: 0 0 20px; font-size: 13px; color: var(--muted); text-align: center; }
-    .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; background: #f1f5f9; padding: 4px; border-radius: 8px; }
+    .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
     .auth-tab {
-      flex: 1; padding: 8px; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;
+      flex: 1; padding: 8px; border: none; border-radius: 7px; font-weight: 600; font-size: 13px;
       cursor: pointer; background: transparent; color: var(--muted); transition: 0.2s;
     }
-    .auth-tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .auth-tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #334155; }
     .form-group input, .form-group select, .form-group textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px;
     }
-    .form-group input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+    .form-group input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+    /* BUTTONS */
     .btn {
-      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;
+      padding: 9px 14px; border: none; border-radius: 10px; font-weight: 600; font-size: 13px;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:hover { background: var(--accent-hover); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-success:hover { background: #059669; }
     .btn-warning { background: var(--warning); color: #fff; }
     .btn-warning:hover { background: #d97706; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: #dc2626; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #fff; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.2); }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
-    .btn-outline:hover { background: #f8fafc; }
+    .btn-outline:hover { background: #f1f5f9; }
     .btn-full { width: 100%; }
 
-    /* PENDING SCREEN */
-    .pending-box { text-align: center; padding: 10px 0; }
-    .pending-icon { font-size: 46px; margin-bottom: 10px; }
-
-    /* MAIN APP */
-    .container { max-width: 1440px; margin: 0 auto; padding: 16px; }
-    .topbar {
-      background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      margin-bottom: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    /* NAVBAR RINGKAS */
+    .navbar {
+      background: var(--primary); color: #fff; padding: 12px 20px; position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.15);
     }
-    .topbar h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
-    .topbar .user-meta { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
-    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .nav-btn {
-      padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: #fff;
-      font-weight: 600; font-size: 13px; cursor: pointer; color: #334155;
+    .navbar-inner {
+      max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-weight: 800; font-size: 16px; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-    .card {
-      background: var(--card); border-radius: 12px; padding: 18px; border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 16px;
-    }
-    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary); }
+    /* CONTAINER */
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
 
-    /* SEARCH BAR */
-    .search-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end;
+    /* HERO SEARCH BOX */
+    .search-hero {
+      max-width: 780px; margin: 28px auto 20px; text-align: center; transition: margin 0.25s ease;
     }
-    .search-grid input, .search-grid select {
-      width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;
-    }
+    .search-hero.compact { margin: 4px auto 16px; max-width: 100%; text-align: left; }
+    .search-hero h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--primary); }
+    .search-hero p { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+    .search-hero.compact h2, .search-hero.compact p { display: none; }
 
-    /* TABLE */
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+    .search-bar-wrap {
+      display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 14px;
+      border: 1px solid #cbd5e1; box-shadow: 0 8px 20px -6px rgba(15,23,42,0.08);
+    }
+    .search-bar-wrap input {
+      flex: 1; border: none; padding: 10px 12px; font-size: 15px; outline: none; min-width: 0;
+    }
+    .filter-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 12px;
+      font-size: 12.5px; color: #475569;
+    }
+    .search-hero.compact .filter-row { justify-content: flex-start; }
+    .filter-pill {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 5px 12px;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+    }
+    .filter-pill select { border: none; background: transparent; font-weight: 600; color: #334155; outline: none; }
+
+    /* RESULTS AREA */
+    .results-card {
+      background: #fff; border-radius: 14px; border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15,23,42,0.04); overflow: hidden;
+    }
+    .results-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex;
+      justify-content: space-between; align-items: center; background: #f8fafc; font-size: 12.5px;
+    }
+    .table-wrap { overflow-x: auto; max-height: 68vh; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
       background: #f8fafc; color: #475569; font-weight: 700; text-align: left;
-      padding: 10px 12px; border-bottom: 1px solid var(--border); position: sticky; top: 0;
+      padding: 11px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; white-space: nowrap;
     }
-    td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    tr:hover td { background: #f8fafc; }
-    .desc-cell { white-space: normal; min-width: 220px; max-width: 320px; line-height: 1.35; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .badge {
-      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block;
+    td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody tr { cursor: pointer; transition: background 0.1s; }
+    tbody tr:hover td { background: #f1f5f9; }
+
+    .item-main { font-weight: 700; color: var(--primary); font-size: 13px; }
+    .item-sub { font-size: 12px; color: #475569; margin-top: 2px; line-height: 1.35; max-width: 380px; }
+    .loc-badge {
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
     }
+    .reject-pill { background: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; }
+    .pdf-btn {
+      background: #eff6ff; color: var(--accent); border: 1px solid #bfdbfe; padding: 5px 10px;
+      border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .pdf-btn:hover { background: var(--accent); color: #fff; }
+
+    /* MOBILE CARD VIEW */
+    .mobile-cards { display: none; padding: 12px; gap: 10px; flex-direction: column; }
+    .m-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .m-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .m-card-meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+    @media (max-width: 768px) {
+      .desktop-table { display: none; }
+      .mobile-cards { display: flex; }
+      .brand-sub { display: none; }
+    }
+
+    /* ADMIN VIEW */
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px; border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 16px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 15px; color: var(--primary); }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .file-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; margin-bottom: 10px; }
+    .log-box {
+      background: #0f172a; color: #38bdf8; font-family: Consolas, monospace; font-size: 12px;
+      padding: 14px; border-radius: 10px; height: 160px; overflow-y: auto; line-height: 1.5;
+    }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .badge-admin { background: #dbeafe; color: #1d4ed8; }
     .badge-user { background: #f1f5f9; color: #475569; }
     .badge-approved { background: #dcfce7; color: #15803d; }
     .badge-pending { background: #fef3c7; color: #b45309; }
     .badge-rejected { background: #fee2e2; color: #b91c1c; }
-    .reject-pill { background: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
-    .pdf-link {
-      color: var(--accent); font-weight: 700; text-decoration: none; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .pdf-link:hover { text-decoration: underline; }
-
-    /* ADMIN GRID */
-    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    .file-drop {
-      border: 2px dashed #cbd5e1; border-radius: 8px; padding: 14px; background: #f8fafc; margin-bottom: 10px;
-    }
-    .log-box {
-      background: #0f172a; color: #38bdf8; font-family: Consolas, monospace; font-size: 12px;
-      padding: 14px; border-radius: 8px; height: 180px; overflow-y: auto; line-height: 1.5;
-    }
 
     /* MODAL */
     .modal-backdrop {
@@ -143,24 +185,25 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #fff; border-radius: 12px; width: 100%; max-width: 720px; max-height: 90vh;
+      background: #fff; border-radius: 14px; width: 100%; max-width: 640px; max-height: 90vh;
       overflow-y: auto; padding: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
     .modal-head h3 { margin: 0; font-size: 16px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 13px; }
+    .detail-item { background: #f8fafc; padding: 9px 12px; border-radius: 8px; }
+    .detail-item span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .detail-item strong { color: var(--primary); }
 
     /* QR PRINT SHEET */
-    .qr-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px;
-    }
+    .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
     .qr-label-card {
       border: 1.5px solid #0f172a; border-radius: 8px; padding: 10px; display: flex;
       align-items: center; gap: 10px; background: #fff; page-break-inside: avoid;
     }
-    .qr-label-info { flex: 1; overflow: hidden; }
-    .qr-label-code { font-weight: 800; font-size: 14px; color: #0f172a; }
-    .qr-label-desc { font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.25; }
-    .qr-label-loc { font-size: 10px; font-weight: 700; color: #2563eb; margin-top: 4px; }
+    .qr-label-code { font-weight: 800; font-size: 13px; }
+    .qr-label-desc { font-size: 10px; color: #334155; margin-top: 2px; }
+    .qr-label-loc { font-size: 10px; font-weight: 700; color: #2563eb; margin-top: 3px; }
 
     @media print {
       body * { visibility: hidden; }
@@ -171,7 +214,7 @@
 </head>
 <body>
 
-<!-- ==================== 1. HALAMAN LOGIN & REGISTER ==================== -->
+<!-- ==================== 1. LOGIN & REGISTER ==================== -->
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
@@ -182,8 +225,7 @@
         <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Login</button>
         <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Buat Akun Baru</button>
       </div>
-
-      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+      <form onsubmit="handleAuthSubmit(event)">
         <div class="form-group">
           <label for="authFullName">Nama Lengkap</label>
           <input type="text" id="authFullName" placeholder="Contoh: Fajar Ekadana Wirachman" required autocomplete="name" />
@@ -197,172 +239,169 @@
       <p id="authMsg" style="font-size:12.5px; margin-top:12px; text-align:center; color:#dc2626;"></p>
     </div>
 
-    <div id="pendingBox" class="pending-box" style="display:none;">
-      <div class="pending-icon">⏳</div>
+    <div id="pendingBox" style="display:none; text-align:center; padding:10px 0;">
+      <div style="font-size:44px; margin-bottom:8px;">⏳</div>
       <h3 style="margin:0 0 8px;">Menunggu Persetujuan Admin</h3>
       <p style="font-size:13px; color:#475569; line-height:1.5; margin-bottom:16px;">
-        Akun <strong id="pendingUserName"></strong> sudah terdaftar, namun akses data gudang masih menunggu persetujuan Admin Warehouse.
+        Akun <strong id="pendingUserName"></strong> menunggu persetujuan Admin Warehouse.
       </p>
       <div style="display:flex; gap:8px; justify-content:center;">
-        <button type="button" class="btn btn-primary" onclick="location.reload()">Cek Status Lagi</button>
-        <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar / Ganti Akun</button>
+        <button type="button" class="btn btn-primary" onclick="location.reload()">Cek Status</button>
+        <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ==================== 2. HALAMAN UTAMA APLIKASI ==================== -->
-<div id="appScreen" class="container" style="display:none;">
-  <div class="topbar">
-    <div>
-      <h1>TRACKING RECEIPT - WAREHOUSE</h1>
-      <div class="user-meta">User: <strong id="topUserName">-</strong> • Akses: <strong id="topUserRole">-</strong></div>
+<!-- ==================== 2. APLIKASI UTAMA ==================== -->
+<div id="appScreen" style="display:none;">
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div>
+          <div class="brand-title">📦 TRACKING RECEIPT</div>
+          <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost" id="btnNavSearch" onclick="switchMainTab('search')">🔍 Pencarian</button>
+        <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR</button>
+        <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Label QR</button>
+        <button type="button" class="btn btn-ghost" id="btnNavAdmin" style="display:none;" onclick="switchMainTab('admin')">👑 Admin</button>
+        <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar</button>
+      </div>
     </div>
-    <div class="topbar-actions">
-      <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR Bin</button>
-      <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Cetak Label QR</button>
-      <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar</button>
-    </div>
-  </div>
+  </header>
 
-  <div class="nav-tabs">
-    <button type="button" class="nav-btn active" id="navSearch" onclick="switchMainTab('search')">📦 Pencarian GRN &amp; WMS</button>
-    <button type="button" class="nav-btn" id="navAdmin" style="display:none;" onclick="switchMainTab('admin')">👑 Dashboard Admin (Upload &amp; Approval)</button>
-  </div>
+  <main class="container">
+    <!-- VIEW PENCARIAN MINIMALIS -->
+    <div id="viewSearch">
+      <div id="searchHero" class="search-hero">
+        <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
+        <p>Ketik Partcode, Nama Barang, Nomor PO/PR, atau Nomor GRIN dalam satu kolom pencarian.</p>
 
-  <!-- TAB PENCARIAN -->
-  <div id="viewSearch">
-    <div class="card">
-      <div class="search-grid">
-        <div>
-          <label style="font-size:11px;font-weight:700;color:#475569;">Partcode / Item Code</label>
-          <input type="text" id="qItemCode" placeholder="Partcode / Item Code..." onkeyup="if(event.key==='Enter') searchGrn()" />
+        <div class="search-bar-wrap">
+          <input type="text" id="qUniversal" placeholder="Cari Partcode, Deskripsi, PO, PR, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
+          <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:#475569;">Deskripsi Barang</label>
-          <input type="text" id="qDesc" placeholder="Deskripsi Barang..." onkeyup="if(event.key==='Enter') searchGrn()" />
+
+        <div class="filter-row">
+          <div class="filter-pill">
+            <span>Org:</span>
+            <select id="qOrg" onchange="if(hasActiveQuery()) searchGrn()">
+              <option value="">Semua</option>
+              <option value="TIN">TIN</option>
+              <option value="TIC">TIC</option>
+            </select>
+          </div>
+          <label class="filter-pill" style="cursor:pointer; color:#b91c1c; font-weight:600;">
+            <input type="checkbox" id="qOnlyReject" onchange="searchGrn()" /> Hanya Reject (&gt; 0)
+          </label>
         </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:#475569;">PO / PR Number</label>
-          <input type="text" id="qPo" placeholder="PO / PR Number..." onkeyup="if(event.key==='Enter') searchGrn()" />
+      </div>
+
+      <!-- HASIL PENCARIAN (TERSEMBUNYI SAAT AWAL) -->
+      <div id="resultsSection" class="results-card" style="display:none;">
+        <div class="results-header">
+          <span id="resultCount" style="font-weight:700; color:#334155;">-</span>
+          <span style="color:#64748b; font-size:11.5px;">Klik baris untuk lihat detail lengkap</span>
         </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:#475569;">GRIN / Receipt No</label>
-          <input type="text" id="qGrin" placeholder="GRIN / Receipt No..." onkeyup="if(event.key==='Enter') searchGrn()" />
+
+        <!-- TABEL RINGKAS DESKTOP -->
+        <div class="table-wrap desktop-table">
+          <table>
+            <thead>
+              <tr>
+                <th>GRIN (PDF)</th>
+                <th>Tanggal</th>
+                <th>PO No</th>
+                <th>Item Code &amp; Deskripsi</th>
+                <th>Qty (Rec / Del)</th>
+                <th>Lokasi / Sub-Inv</th>
+              </tr>
+            </thead>
+            <tbody id="grnTableBody"></tbody>
+          </table>
         </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;color:#475569;">Inv Org</label>
-          <select id="qOrg" onchange="searchGrn()">
-            <option value="">Semua Inv Org</option>
-            <option value="TIN">TIN (Cilegon)</option>
-            <option value="TIC">TIC (Chemical)</option>
-          </select>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn btn-primary" style="flex:1;" onclick="searchGrn()">Cari Data</button>
-          <button type="button" class="btn btn-outline" onclick="resetSearch()" title="Reset Filter">Reset</button>
-        </div>
+
+        <!-- KARTU RESPONSIF HP -->
+        <div id="mobileCardsBody" class="mobile-cards"></div>
       </div>
     </div>
 
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <span id="resultCount" style="font-size:12.5px; color:#475569; font-weight:600;">Silakan masukkan kata kunci pencarian di atas.</span>
-        <label style="font-size:12px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#b91c1c; font-weight:600;">
-          <input type="checkbox" id="qOnlyReject" onchange="searchGrn()" /> Hanya Barang Reject (&gt; 0)
-        </label>
-      </div>
-      <div class="table-wrap" style="max-height: 65vh;">
-        <table>
-          <thead>
-            <tr>
-              <th>Inv Org</th>
-              <th>GRIN No (PDF)</th>
-              <th>Receipt Date</th>
-              <th>PO No</th>
-              <th>PR No</th>
-              <th>Item Code</th>
-              <th>Description</th>
-              <th>UOM</th>
-              <th class="num">Receive</th>
-              <th class="num">Accept</th>
-              <th class="num">Reject</th>
-              <th class="num">Deliver</th>
-              <th>Sub-Inv</th>
-              <th>Vendor</th>
-            </tr>
-          </thead>
-          <tbody id="grnTableBody">
-            <tr>
-              <td colspan="14" style="text-align:center; padding:32px; color:#64748b;">
-                Masukkan Partcode, Deskripsi, Nomor PO/PR, atau Nomor GRIN lalu klik <strong>Cari Data</strong>.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB ADMIN -->
-  <div id="viewAdmin" style="display:none;">
-    <div class="admin-grid">
-      <div class="card">
-        <h2>1. Upload Data GRN Register (.xls Oracle)</h2>
-        <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Pilih 1–2 file .xls per proses agar browser ringan. Data lama tidak tertimpa.</p>
-        <div class="file-drop">
-          <input type="file" id="xlsFiles" accept=".xls,.xlsx,.html" multiple />
+    <!-- VIEW DASHBOARD ADMIN -->
+    <div id="viewAdmin" style="display:none;">
+      <div class="admin-grid">
+        <div class="card">
+          <h3>1. Upload Data GRN Register (.xls Oracle)</h3>
+          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Pilih 1–2 file .xls per proses. Data lama tidak tertimpa.</p>
+          <div class="file-drop">
+            <input type="file" id="xlsFiles" accept=".xls,.xlsx,.html" multiple />
+          </div>
+          <button type="button" class="btn btn-success btn-full" id="btnUploadXls" onclick="prosesUploadXls()">Upload Data .xls</button>
         </div>
-        <button type="button" class="btn btn-success btn-full" id="btnUploadXls" onclick="prosesUploadXls()">Upload Data .xls ke Database</button>
+
+        <div class="card">
+          <h3>2. Upload Scan PDF GRIN</h3>
+          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Nama file wajib sesuai Nomor GRIN (contoh: <strong>2500459.pdf</strong>).</p>
+          <div class="file-drop">
+            <input type="file" id="pdfFiles" accept=".pdf" multiple />
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="btnUploadPdf" onclick="prosesUploadPdf()">Upload File PDF</button>
+        </div>
       </div>
 
       <div class="card">
-        <h2>2. Upload Scan PDF GRIN</h2>
-        <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Nama file wajib sesuai Nomor GRIN (contoh: <strong>2500459.pdf</strong>).</p>
-        <div class="file-drop">
-          <input type="file" id="pdfFiles" accept=".pdf" multiple />
+        <h3>Log Aktivitas Upload</h3>
+        <div id="uploadLog" class="log-box">Siap menerima file .xls atau .pdf...</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="margin:0;">3. Daftar User &amp; Approval Akses</h3>
+          <button type="button" class="btn btn-outline" onclick="loadUsersList()">🔄 Refresh</button>
         </div>
-        <button type="button" class="btn btn-primary btn-full" id="btnUploadPdf" onclick="prosesUploadPdf()">Upload File PDF ke Storage</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Lengkap</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Tanggal Daftar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
+  </main>
+</div>
 
-    <div class="card">
-      <h2>Log Aktivitas Upload:</h2>
-      <div id="uploadLog" class="log-box">Siap menerima file .xls atau .pdf...</div>
+<!-- ==================== MODAL DETAIL BARANG ==================== -->
+<div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="detailModalTitle">Detail GRIN</h3>
+      <button type="button" class="btn btn-outline" onclick="closeDetailModal()">Tutup</button>
     </div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 style="margin:0;">3. Daftar User &amp; Persetujuan Akses (Approval)</h2>
-        <button type="button" class="btn btn-outline" onclick="loadUsersList()">🔄 Refresh Daftar</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Nama Lengkap</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Tanggal Daftar</th>
-              <th>Aksi Approval</th>
-            </tr>
-          </thead>
-          <tbody id="usersTableBody"></tbody>
-        </table>
-      </div>
-    </div>
+    <div id="detailModalBody" class="detail-grid"></div>
+    <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;" id="detailModalFooter"></div>
   </div>
 </div>
 
 <!-- ==================== MODAL SCANNER QR ==================== -->
 <div id="scannerModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:460px;">
+  <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
       <h3>📷 Scan QR Label Bin Box</h3>
       <button type="button" class="btn btn-outline" onclick="closeQrScanner()">Tutup</button>
     </div>
     <div id="qrReader" style="width:100%;"></div>
-    <p style="font-size:12px; color:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR Code pada rak / bin box gudang.</p>
+    <p style="font-size:12px; color:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR Code pada rak / bin box.</p>
   </div>
 </div>
 
@@ -370,16 +409,16 @@
 <div id="qrGenModal" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-head">
-      <h3>🏷️ Generator Cetak Label QR Bin Box</h3>
+      <h3>🏷️ Generator Cetak Label QR</h3>
       <button type="button" class="btn btn-outline" onclick="closeQrGenerator()">Tutup</button>
     </div>
     <div class="form-group">
-      <label>Masukkan Daftar Partcode / Item Code (pisahkan dengan baris baru atau koma)</label>
-      <textarea id="qrInputCodes" rows="4" placeholder="Contoh:&#10;PZA071QB01&#10;PXXMH10138&#10;RBR3070001"></textarea>
+      <label>Daftar Partcode / Item Code (pisahkan dengan baris baru atau koma)</label>
+      <textarea id="qrInputCodes" rows="3" placeholder="Contoh:&#10;PZA071QB01&#10;PXXMH10138"></textarea>
     </div>
     <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <button type="button" class="btn btn-primary" onclick="generateQrLabels()">Buat Preview Label QR</button>
-      <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      <button type="button" class="btn btn-primary" onclick="generateQrLabels()">Buat Preview QR</button>
+      <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Cetak / PDF</button>
     </div>
     <div id="printArea">
       <div id="qrPreviewGrid" class="qr-grid"></div>
@@ -388,7 +427,6 @@
 </div>
 
 <script>
-  // ================= KONFIGURASI SUPABASE =================
   const SUPABASE_URL = "https://kwhpqknpxvemkagdvetr.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3aHBxa25weHZlbWthZ2R2ZXRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MTgwNjQsImV4cCI6MjExMDk5NDA2NH0.wS3thUwd8wpJzxZ05NaBqhqpLf-NzL5dd8z3MEt_C7w";
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -396,8 +434,9 @@
   let authMode = 'login';
   let currentProfile = null;
   let html5QrScanner = null;
+  let lastSearchRows = [];
 
-  // ================= 1. SISTEM AUTH & PROFIL =================
+  // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
     const clean = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
     return `${clean || 'user'}@tin.local`;
@@ -427,17 +466,15 @@
 
     try {
       if (authMode === 'register') {
-        const { data, error } = await sb.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: fullName } }
+        const { error } = await sb.auth.signUp({
+          email, password, options: { data: { full_name: fullName } }
         });
         if (error) throw error;
         msg.style.color = '#15803d';
         msg.textContent = 'Akun berhasil dibuat! Memuat profil...';
         await checkSession();
       } else {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await checkSession();
       }
@@ -462,10 +499,7 @@
     }
 
     const { data: profile, error } = await sb
-      .from('user_profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single();
+      .from('user_profiles').select('*').eq('id', session.user.id).single();
 
     if (error || !profile || profile.status !== 'approved') {
       document.getElementById('authScreen').style.display = 'flex';
@@ -480,17 +514,16 @@
     currentProfile = profile;
     document.getElementById('authScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
-    document.getElementById('topUserName').textContent = profile.full_name;
-    document.getElementById('topUserRole').textContent = profile.role.toUpperCase();
+    document.getElementById('topUserInfo').textContent = `${profile.full_name} • ${profile.role.toUpperCase()}`;
 
     if (profile.role === 'admin') {
-      document.getElementById('navAdmin').style.display = 'inline-flex';
+      document.getElementById('btnNavAdmin').style.display = 'inline-flex';
       loadUsersList();
     } else {
-      document.getElementById('navAdmin').style.display = 'none';
+      document.getElementById('btnNavAdmin').style.display = 'none';
     }
 
-    clearTableView();
+    resetSearch();
   }
 
   async function logoutUser() {
@@ -499,112 +532,185 @@
   }
 
   function switchMainTab(tab) {
-    document.getElementById('navSearch').classList.toggle('active', tab === 'search');
-    document.getElementById('navAdmin').classList.toggle('active', tab === 'admin');
     document.getElementById('viewSearch').style.display = tab === 'search' ? 'block' : 'none';
     document.getElementById('viewAdmin').style.display = tab === 'admin' ? 'block' : 'none';
   }
 
-  // ================= 2. PENCARIAN GRN & BUKA PDF =================
-  function clearTableView() {
-    document.getElementById('resultCount').textContent = 'Silakan masukkan kata kunci pencarian di atas.';
-    document.getElementById('grnTableBody').innerHTML = `
-      <tr>
-        <td colspan="14" style="text-align:center; padding:32px; color:#64748b;">
-          Masukkan Partcode, Deskripsi, Nomor PO/PR, atau Nomor GRIN lalu klik <strong>Cari Data</strong>.
-        </td>
-      </tr>
-    `;
+  // ================= 2. SMART SEARCH & RENDER RINGKAS =================
+  function hasActiveQuery() {
+    return Boolean(
+      document.getElementById('qUniversal').value.trim() ||
+      document.getElementById('qOrg').value.trim() ||
+      document.getElementById('qOnlyReject').checked
+    );
   }
 
   function resetSearch() {
-    document.getElementById('qItemCode').value = '';
-    document.getElementById('qDesc').value = '';
-    document.getElementById('qPo').value = '';
-    document.getElementById('qGrin').value = '';
+    document.getElementById('qUniversal').value = '';
     document.getElementById('qOrg').value = '';
     document.getElementById('qOnlyReject').checked = false;
-    clearTableView();
+    document.getElementById('searchHero').classList.remove('compact');
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('btnClear').style.display = 'none';
+    lastSearchRows = [];
   }
 
   async function searchGrn() {
-    const itemCode = document.getElementById('qItemCode').value.trim();
-    const desc = document.getElementById('qDesc').value.trim();
-    const po = document.getElementById('qPo').value.trim();
-    const grin = document.getElementById('qGrin').value.trim();
+    const q = document.getElementById('qUniversal').value.trim();
     const org = document.getElementById('qOrg').value.trim();
     const onlyReject = document.getElementById('qOnlyReject').checked;
 
-    if (!itemCode && !desc && !po && !grin && !org && !onlyReject) {
-      clearTableView();
+    if (!q && !org && !onlyReject) {
+      resetSearch();
       return;
     }
 
+    document.getElementById('searchHero').classList.add('compact');
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('btnClear').style.display = 'inline-flex';
+
     const tbody = document.getElementById('grnTableBody');
+    const mBody = document.getElementById('mobileCardsBody');
     const countEl = document.getElementById('resultCount');
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;">Mencari data...</td></tr>';
+
+    countEl.textContent = 'Mencari data...';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;">Memuat...</td></tr>';
+    mBody.innerHTML = '<p style="text-align:center;color:#64748b;">Memuat...</p>';
 
     let query = sb.from('grn_register').select('*').order('id', { ascending: false }).limit(100);
 
-    if (itemCode) query = query.ilike('item_code', `%${itemCode}%`);
-    if (desc) query = query.ilike('item_desc', `%${desc}%`);
-    if (po) query = query.or(`po_no.ilike.%${po}%,pr_no.ilike.%${po}%`);
-    if (grin) query = query.ilike('receipt_no', `%${grin}%`);
+    if (q) {
+      const safeQ = q.replace(/,/g, ' ');
+      query = query.or(
+        `item_code.ilike.%${safeQ}%,item_desc.ilike.%${safeQ}%,po_no.ilike.%${safeQ}%,pr_no.ilike.%${safeQ}%,receipt_no.ilike.%${safeQ}%,vendor_name.ilike.%${safeQ}%`
+      );
+    }
     if (org) query = query.ilike('inv_org', `%${org}%`);
     if (onlyReject) query = query.gt('reject_qty', 0);
 
     const { data, error } = await query;
     if (error) {
-      tbody.innerHTML = `<tr><td colspan="14" style="color:#dc2626;padding:16px;">Error: ${error.message}</td></tr>`;
+      countEl.textContent = 'Gagal memuat data';
+      tbody.innerHTML = `<tr><td colspan="6" style="color:#dc2626;padding:16px;">${error.message}</td></tr>`;
       return;
     }
 
-    countEl.textContent = `Menampilkan ${data.length} hasil.`;
-    if (!data.length) {
-      tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:20px;color:#64748b;">Tidak ada data ditemukan.</td></tr>';
+    lastSearchRows = data || [];
+    countEl.textContent = `Ditemukan ${lastSearchRows.length} data`;
+
+    if (!lastSearchRows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">Tidak ada data yang cocok.</td></tr>';
+      mBody.innerHTML = '<p style="text-align:center;color:#64748b;padding:16px;">Tidak ada data yang cocok.</p>';
       return;
     }
 
-    tbody.innerHTML = data.map(row => {
-      const rejHtml = Number(row.reject_qty) > 0
-        ? `<span class="reject-pill">${row.reject_qty}</span>`
-        : (row.reject_qty ?? 0);
-      const grinCell = row.receipt_no
-        ? `<a class="pdf-link" onclick="openGrinPdf('${row.receipt_no}')">📄 ${row.receipt_no}</a>`
+    // Render Tabel Desktop (6 Kolom Inti)
+    tbody.innerHTML = lastSearchRows.map((row, idx) => {
+      const rejBadge = Number(row.reject_qty) > 0
+        ? `<span class="reject-pill">Rej: ${row.reject_qty}</span>`
+        : '';
+      const pdfBtn = row.receipt_no
+        ? `<button type="button" class="pdf-btn" onclick="event.stopPropagation(); openGrinPdf('${row.receipt_no}')">📄 ${row.receipt_no}</button>`
         : '-';
+      const locBadge = row.sub_inv
+        ? `<span class="loc-badge">${row.sub_inv}</span>`
+        : `<span style="color:#94a3b8;font-size:12px;">-</span>`;
+
       return `
-        <tr>
-          <td><strong>${row.inv_org || '-'}</strong></td>
-          <td>${grinCell}</td>
-          <td>${row.receipt_date || '-'}</td>
+        <tr onclick="openDetailModal(${idx})">
+          <td>${pdfBtn}</td>
+          <td style="white-space:nowrap;color:#475569;">${row.receipt_date || '-'}</td>
           <td><strong>${row.po_no || '-'}</strong></td>
-          <td style="color:#64748b;">${row.pr_no || '-'}</td>
-          <td><strong>${row.item_code || '-'}</strong></td>
-          <td class="desc-cell">${row.item_desc || '-'}</td>
-          <td>${row.uom || '-'}</td>
-          <td class="num">${row.receive_qty ?? 0}</td>
-          <td class="num">${row.accept_qty ?? 0}</td>
-          <td class="num">${rejHtml}</td>
-          <td class="num"><strong>${row.deliver_qty ?? 0}</strong></td>
-          <td>${row.sub_inv || '-'}</td>
-          <td>${row.vendor_name || '-'}</td>
+          <td>
+            <div class="item-main">${row.item_code || '-'} ${rejBadge}</div>
+            <div class="item-sub">${row.item_desc || '-'}</div>
+          </td>
+          <td style="white-space:nowrap;"><strong>${row.deliver_qty ?? 0}</strong> / ${row.receive_qty ?? 0} <span style="color:#64748b;font-size:11.5px;">${row.uom || ''}</span></td>
+          <td>${locBadge}</td>
         </tr>
+      `;
+    }).join('');
+
+    // Render Kartu HP
+    mBody.innerHTML = lastSearchRows.map((row, idx) => {
+      const pdfBtn = row.receipt_no
+        ? `<button type="button" class="pdf-btn" onclick="event.stopPropagation(); openGrinPdf('${row.receipt_no}')">📄 GRIN ${row.receipt_no}</button>`
+        : '';
+      const locBadge = row.sub_inv ? `<span class="loc-badge">${row.sub_inv}</span>` : '';
+      return `
+        <div class="m-card" onclick="openDetailModal(${idx})">
+          <div class="m-card-top">
+            ${pdfBtn}
+            ${locBadge}
+          </div>
+          <div class="item-main">${row.item_code || '-'}</div>
+          <div class="item-sub">${row.item_desc || '-'}</div>
+          <div class="m-card-meta">
+            <span>PO: <strong>${row.po_no || '-'}</strong></span>
+            <span>Tgl: ${row.receipt_date || '-'}</span>
+            <span>Qty: <strong>${row.deliver_qty ?? 0} ${row.uom || ''}</strong></span>
+          </div>
+        </div>
       `;
     }).join('');
   }
 
+  function openDetailModal(idx) {
+    const row = lastSearchRows[idx];
+    if (!row) return;
+    document.getElementById('detailModalTitle').textContent = `Detail GRIN #${row.receipt_no || '-'}`;
+
+    const fields = [
+      ['Inv Org', row.inv_org],
+      ['Receipt Date', row.receipt_date],
+      ['PO Number', row.po_no],
+      ['PR Number', row.pr_no],
+      ['Item Code', row.item_code],
+      ['Sub-Inventory', row.sub_inv],
+      ['Receive Qty', `${row.receive_qty ?? 0} ${row.uom || ''}`],
+      ['Accept / Deliver', `${row.accept_qty ?? 0} / ${row.deliver_qty ?? 0}`],
+      ['Reject Qty', row.reject_qty ?? 0],
+      ['Vendor', row.vendor_name],
+      ['Created By', row.receipt_created_by],
+      ['Buyer', row.buyer]
+    ];
+
+    document.getElementById('detailModalBody').innerHTML = `
+      <div class="detail-item" style="grid-column: 1 / -1;">
+        <span>Deskripsi Barang</span>
+        <strong>${row.item_desc || '-'}</strong>
+      </div>
+      ${fields.map(([label, val]) => `
+        <div class="detail-item">
+          <span>${label}</span>
+          <strong>${val || '-'}</strong>
+        </div>
+      `).join('')}
+    `;
+
+    document.getElementById('detailModalFooter').innerHTML = row.receipt_no
+      ? `<button type="button" class="btn btn-primary" onclick="openGrinPdf('${row.receipt_no}')">📄 Buka Dokumen PDF GRIN</button>
+         <button type="button" class="btn btn-outline" onclick="closeDetailModal()">Tutup</button>`
+      : `<button type="button" class="btn btn-outline" onclick="closeDetailModal()">Tutup</button>`;
+
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function closeDetailModal() {
+    document.getElementById('detailModal').classList.remove('open');
+  }
+
   async function openGrinPdf(receiptNo) {
-    const cleanNo = String(receiptNo).trim();
-    const fileName = `${cleanNo}.pdf`;
+    const fileName = `${String(receiptNo).trim()}.pdf`;
     const { data, error } = await sb.storage.from('grin_pdfs').createSignedUrl(fileName, 120);
     if (error || !data?.signedUrl) {
-      alert(`File PDF (${fileName}) belum tersedia di Storage atau gagal dibuka.`);
+      alert(`File PDF (${fileName}) belum tersedia di Storage.`);
       return;
     }
     window.open(data.signedUrl, '_blank');
   }
 
-  // ================= 3. PARSER & UPLOAD XLS ORACLE =================
+  // ================= 3. UPLOAD XLS & PDF =================
   function addLog(msg, color = '#38bdf8') {
     const box = document.getElementById('uploadLog');
     const time = new Date().toLocaleTimeString('id-ID');
@@ -733,14 +839,12 @@
         }
 
         const payload = Array.from(recordsMap.values());
-        const chunkSize = 250;
-        for (let c = 0; c < payload.length; c += chunkSize) {
-          const chunk = payload.slice(c, c + chunkSize);
-          const { error } = await sb.from('grn_register').upsert(chunk, { onConflict: 'record_hash' });
+        for (let c = 0; c < payload.length; c += 250) {
+          const { error } = await sb.from('grn_register').upsert(payload.slice(c, c + 250), { onConflict: 'record_hash' });
           if (error) throw error;
         }
 
-        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan/diperbarui.`, '#34d399');
+        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan.`, '#34d399');
       } catch (err) {
         addLog(`[GAGAL] ${file.name}: ${err.message}`, '#f87171');
       }
@@ -750,7 +854,6 @@
     input.value = '';
   }
 
-  // ================= 4. UPLOAD MASSAL PDF GRIN =================
   async function prosesUploadPdf() {
     const input = document.getElementById('pdfFiles');
     const files = Array.from(input.files);
@@ -763,8 +866,7 @@
       const file = files[i];
       const cleanName = file.name.trim();
       const { error } = await sb.storage.from('grin_pdfs').upload(cleanName, file, {
-        upsert: true,
-        contentType: 'application/pdf'
+        upsert: true, contentType: 'application/pdf'
       });
 
       if (error) {
@@ -778,14 +880,10 @@
     input.value = '';
   }
 
-  // ================= 5. APPROVAL & ROLE USER =================
+  // ================= 4. USER APPROVAL =================
   async function loadUsersList() {
     const tbody = document.getElementById('usersTableBody');
-    const { data, error } = await sb
-      .from('user_profiles')
-      .select('*')
-      .order('created_at', { ascending: false });
-
+    const { data, error } = await sb.from('user_profiles').select('*').order('created_at', { ascending: false });
     if (error) {
       tbody.innerHTML = `<tr><td colspan="5" style="color:#dc2626;">${error.message}</td></tr>`;
       return;
@@ -799,13 +897,12 @@
       let actions = '';
       if (!isSelf) {
         actions += u.status !== 'approved'
-          ? `<button class="btn btn-success" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', '${u.role}')">✅ Approve</button> `
-          : `<button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'rejected', '${u.role}')">✖ Nonaktifkan</button> `;
+          ? `<button class="btn btn-success" style="padding:4px 9px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', '${u.role}')">✅ Approve</button> `
+          : `<button class="btn btn-danger" style="padding:4px 9px;font-size:12px;" onclick="updateUser('${u.id}', 'rejected', '${u.role}')">✖ Nonaktifkan</button> `;
         actions += u.role !== 'admin'
-          ? `<button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'admin')">Jadikan Admin</button>`
-          : `<button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'user')">Jadikan User</button>`;
+          ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'admin')">Jadikan Admin</button>`
+          : `<button class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="updateUser('${u.id}', 'approved', 'user')">Jadikan User</button>`;
       }
-
       return `
         <tr>
           <td><strong>${u.full_name}</strong></td>
@@ -824,16 +921,16 @@
     loadUsersList();
   }
 
-  // ================= 6. SCANNER QR & GENERATOR LABEL =================
+  // ================= 5. SCANNER & LABEL QR =================
   function openQrScanner() {
     document.getElementById('scannerModal').classList.add('open');
     html5QrScanner = new Html5Qrcode('qrReader');
     html5QrScanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 230, height: 230 } },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
       (decodedText) => {
         closeQrScanner();
-        document.getElementById('qItemCode').value = decodedText.trim();
+        document.getElementById('qUniversal').value = decodedText.trim();
         switchMainTab('search');
         searchGrn();
       },
@@ -848,13 +945,8 @@
     }
   }
 
-  function openQrGenerator() {
-    document.getElementById('qrGenModal').classList.add('open');
-  }
-
-  function closeQrGenerator() {
-    document.getElementById('qrGenModal').classList.remove('open');
-  }
+  function openQrGenerator() { document.getElementById('qrGenModal').classList.add('open'); }
+  function closeQrGenerator() { document.getElementById('qrGenModal').classList.remove('open'); }
 
   async function generateQrLabels() {
     const raw = document.getElementById('qrInputCodes').value;
@@ -862,17 +954,11 @@
     if (!codes.length) return alert('Masukkan minimal 1 Partcode!');
 
     const grid = document.getElementById('qrPreviewGrid');
-    grid.innerHTML = '<p style="font-size:12px;">Mengambil deskripsi item dari database...</p>';
+    grid.innerHTML = '<p style="font-size:12px;">Memuat data...</p>';
 
-    const { data } = await sb
-      .from('grn_register')
-      .select('item_code, item_desc, sub_inv')
-      .in('item_code', codes);
-
+    const { data } = await sb.from('grn_register').select('item_code, item_desc, sub_inv').in('item_code', codes);
     const infoMap = new Map();
-    (data || []).forEach(d => {
-      if (!infoMap.has(d.item_code)) infoMap.set(d.item_code, d);
-    });
+    (data || []).forEach(d => { if (!infoMap.has(d.item_code)) infoMap.set(d.item_code, d); });
 
     grid.innerHTML = '';
     codes.forEach((code, idx) => {
@@ -881,7 +967,7 @@
       card.className = 'qr-label-card';
       card.innerHTML = `
         <div id="qrCanvas_${idx}"></div>
-        <div class="qr-label-info">
+        <div>
           <div class="qr-label-code">${code}</div>
           <div class="qr-label-desc">${info.item_desc || 'Item Warehouse TIN'}</div>
           <div class="qr-label-loc">Loc: ${info.sub_inv || 'WAREHOUSE'}</div>
@@ -889,10 +975,7 @@
       `;
       grid.appendChild(card);
       new QRCode(document.getElementById(`qrCanvas_${idx}`), {
-        text: code,
-        width: 72,
-        height: 72,
-        correctLevel: QRCode.CorrectLevel.M
+        text: code, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.M
       });
     });
   }
