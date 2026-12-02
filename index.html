@@ -123,7 +123,7 @@
     }
     .card-head h3 { margin: 0; font-size: 16px; color: var(--primary); }
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px;
     }
     .stat-box {
       background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
@@ -131,6 +131,16 @@
     }
     .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .stat-val { font-size: 22px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+
+    /* SUB-TABS DI DALAM MODUL TABUNG GAS */
+    .sub-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .sub-tab {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: #fff;
+      font-weight: 600; font-size: 12.5px; cursor: pointer; color: #475569;
+    }
+    .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     /* TABLE */
     .results-card {
@@ -179,9 +189,10 @@
       .brand-sub { display: none; }
     }
 
-    /* ADMIN & SAMATOR GRIDS */
+    /* ADMIN & GAS GRIDS */
     .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .samator-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .gas-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .dual-io-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
     .file-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; margin-bottom: 10px; }
     .log-box {
       background: #0f172a; color: #38bdf8; font-family: Consolas, monospace; font-size: 12px;
@@ -191,8 +202,10 @@
     .badge-admin { background: #dbeafe; color: #1d4ed8; }
     .badge-user { background: #f1f5f9; color: #475569; }
     .badge-approved, .badge-in { background: #dcfce7; color: #15803d; }
-    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-pending, .badge-warn { background: #fef3c7; color: #b45309; }
     .badge-rejected, .badge-out { background: #fee2e2; color: #b91c1c; }
+    .badge-samator { background: #e0e7ff; color: #3730a3; }
+    .badge-gasindo { background: #ccfbf1; color: #0f766e; }
 
     /* MODAL */
     .modal-backdrop {
@@ -296,7 +309,7 @@
         <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Label QR</button>
         <!-- MENU KHUSUS ADMIN (TERPISAH) -->
         <button type="button" class="btn btn-ghost" id="btnNavAudit" style="display:none;" onclick="switchMainTab('audit')">📄 Audit PDF</button>
-        <button type="button" class="btn btn-ghost" id="btnNavSamator" style="display:none;" onclick="switchMainTab('samator')">🧪 Tabung Samator</button>
+        <button type="button" class="btn btn-ghost" id="btnNavGas" style="display:none;" onclick="switchMainTab('gas')">🧪 Tabung Gas</button>
         <button type="button" class="btn btn-ghost" id="btnNavAdmin" style="display:none;" onclick="switchMainTab('admin')">👑 Admin</button>
         <button type="button" class="btn btn-danger" onclick="logoutUser()">Keluar</button>
       </div>
@@ -409,106 +422,197 @@
               </tr>
             </thead>
             <tbody id="auditTableBody">
-              <tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Klik tab Audit PDF untuk memulai pengecekan...</td></tr>
+              <tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Memuat audit PDF...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- ==================== VIEW 3: DASHBOARD TABUNG SAMATOR (ADMIN ONLY) ==================== -->
-    <div id="viewSamator" style="display:none;">
+    <!-- ==================== VIEW 3: DASHBOARD TABUNG GAS SAMATOR & GASINDO (ADMIN ONLY) ==================== -->
+    <div id="viewGas" style="display:none;">
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>🧪 Sirkulasi &amp; Saldo Tabung Gas Samator (Admin Only)</h3>
-            <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Catat nomor tabung isi masuk (IN) dan tabung kosong kembali (OUT) per Surat Jalan.</p>
+            <h3>🧪 Sirkulasi &amp; Audit Tabung Gas (SAMATOR &amp; GASINDO — Admin Only)</h3>
+            <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Pelacakan siklus keluar-masuk berulang (FIFO), saldo tabung belum kembali, dan impor Excel database Anda.</p>
           </div>
-          <button type="button" class="btn btn-success" onclick="exportSamatorCsv()">📥 Export Rekap (.CSV)</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success" onclick="exportActiveGasCsv()">📥 Export Tabung Belum Kembali (.CSV)</button>
+          </div>
         </div>
 
-        <!-- RINGKASAN SALDO TABUNG TERTAHAN DI PLANT -->
-        <div class="stats-grid" id="samatorBalanceGrid">
-          <div class="stat-box"><div class="stat-label">Memuat saldo tabung...</div><div class="stat-val">-</div></div>
+        <!-- RINGKASAN SALDO PER VENDOR & GAS -->
+        <div class="stats-grid" id="gasBalanceGrid">
+          <div class="stat-box"><div class="stat-label">Menghitung saldo tabung...</div><div class="stat-val">-</div></div>
         </div>
 
-        <!-- FORM INPUT TRANSAKSI TABUNG -->
-        <form onsubmit="saveSamatorEntry(event)" style="background:#f8fafc; padding:14px; border-radius:12px; border:1px solid var(--border); margin-bottom:16px;">
-          <div class="samator-form-grid">
-            <div class="form-group" style="margin:0;">
-              <label>Tanggal Surat Jalan</label>
-              <input type="date" id="samDate" required />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>No. Surat Jalan (SJ)</label>
-              <input type="text" id="samSj" placeholder="Contoh: SJ-2026-0891" required />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Jenis Gas</label>
-              <select id="samGas" required>
-                <option value="CO2">CO2 (Carbon Dioxide)</option>
-                <option value="O2">O2 (Oxygen)</option>
-                <option value="ARGON">Argon</option>
-                <option value="LPG">LPG</option>
-                <option value="N2">N2 (Nitrogen)</option>
-                <option value="ACETYLENE">Acetylene</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Arah Transaksi</label>
-              <select id="samDir" required>
-                <option value="IN">IN — Tabung Isi Masuk</option>
-                <option value="OUT">OUT — Tabung Kosong Kembali</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-top:10px; margin-bottom:10px;">
-            <label>Daftar Nomor Tabung (pisahkan dengan koma, spasi, atau baris baru — bisa input banyak sekaligus)</label>
-            <textarea id="samCylinders" rows="2" placeholder="Contoh: SM-10421, SM-10422, SM-10489" required></textarea>
-          </div>
-
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <input type="text" id="samNotes" placeholder="Catatan / Keterangan (opsional)..." style="flex:1; min-width:200px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:13px;" />
-            <button type="submit" class="btn btn-primary" id="btnSaveSamator">➕ Simpan Transaksi Tabung</button>
-          </div>
-        </form>
-
-        <!-- FILTER & RIWAYAT TABUNG -->
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <input type="text" id="samSearch" placeholder="Cari No. Tabung atau No. SJ..." onkeyup="if(event.key==='Enter') loadSamatorData()" style="flex:1; min-width:200px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
-          <select id="samFilterGas" onchange="loadSamatorData()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
-            <option value="">Semua Gas</option>
-            <option value="CO2">CO2</option>
-            <option value="O2">O2</option>
-            <option value="ARGON">Argon</option>
-            <option value="LPG">LPG</option>
-            <option value="N2">N2</option>
-            <option value="ACETYLENE">Acetylene</option>
-          </select>
-          <select id="samFilterDir" onchange="loadSamatorData()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
-            <option value="">Semua Arah (IN &amp; OUT)</option>
-            <option value="IN">IN (Masuk)</option>
-            <option value="OUT">OUT (Kembali)</option>
-          </select>
-          <button type="button" class="btn btn-outline" onclick="loadSamatorData()">Cari</button>
+        <!-- SUB-NAVIGASI TABUNG GAS -->
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" id="subTabActive" onclick="switchGasSubTab('active')">🚨 Daftar Tabung Belum Kembali (Audit)</button>
+          <button type="button" class="sub-tab" id="subTabInput" onclick="switchGasSubTab('input')">➕ Input Surat Jalan Baru</button>
+          <button type="button" class="sub-tab" id="subTabHistory" onclick="switchGasSubTab('history')">📜 Riwayat &amp; Lacak Siklus Tabung</button>
+          <button type="button" class="sub-tab" id="subTabImport" onclick="switchGasSubTab('import')">📤 Import Excel Samator / Gasindo</button>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Tanggal SJ</th>
-                <th>No. Surat Jalan</th>
-                <th>Jenis Gas</th>
-                <th>Status</th>
-                <th>No. Tabung</th>
-                <th>Keterangan</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="samatorTableBody"></tbody>
-          </table>
+        <!-- SUB-VIEW A: TABUNG BELUM KEMBALI (AUDIT) -->
+        <div id="gasSubActive">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <input type="text" id="activeGasSearch" placeholder="Cari No. Tabung atau No. DO..." onkeyup="renderActiveGasTable()" style="flex:1; min-width:200px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+            <select id="activeGasVendor" onchange="renderActiveGasTable()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+              <option value="">Semua Vendor</option>
+              <option value="SAMATOR">SAMATOR</option>
+              <option value="GASINDO">GASINDO</option>
+            </select>
+            <select id="activeGasType" onchange="renderActiveGasTable()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+              <option value="">Semua Jenis Gas</option>
+              <option value="CO2">CO2</option>
+              <option value="O2">O2</option>
+              <option value="ARGON">ARGON</option>
+              <option value="GAS ARGON">GAS ARGON</option>
+              <option value="LPG">LPG</option>
+              <option value="ARMIX">ARMIX</option>
+              <option value="N2">N2</option>
+            </select>
+            <label class="filter-pill" style="cursor:pointer; color:#b91c1c; font-weight:600;">
+              <input type="checkbox" id="activeOnlyOverdue" onchange="renderActiveGasTable()" /> Hanya &gt; 30 Hari
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vendor</th>
+                  <th>Jenis Gas</th>
+                  <th>No. Tabung</th>
+                  <th>Tgl Masuk Terakhir</th>
+                  <th>No. DO Masuk</th>
+                  <th>Umur di Plant</th>
+                  <th>Riwayat Siklus</th>
+                  <th>Aksi Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="activeGasTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B: INPUT SURAT JALAN BARU (1 SJ BISA ISI MASUK & KOSONG KELUAR SEKALIGUS) -->
+        <div id="gasSubInput" style="display:none;">
+          <form onsubmit="saveGasSjTransaction(event)" style="background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border);">
+            <div class="gas-form-grid">
+              <div class="form-group" style="margin:0;">
+                <label>Vendor Gas</label>
+                <select id="inGasVendor" required>
+                  <option value="SAMATOR">PT. SAMATOR GAS INDUSTRI</option>
+                  <option value="GASINDO">PT. GASINDO ANDALAN SUKSES</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Tanggal Surat Jalan</label>
+                <input type="date" id="inGasDate" required />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>No. Surat Jalan / DO</label>
+                <input type="text" id="inGasSj" placeholder="Contoh: DOCLG261202..." required />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Jenis Gas</label>
+                <select id="inGasType" required>
+                  <option value="CO2">CO2</option>
+                  <option value="O2">O2</option>
+                  <option value="ARGON">ARGON</option>
+                  <option value="GAS ARGON">GAS ARGON</option>
+                  <option value="LPG">LPG</option>
+                  <option value="ARMIX">ARMIX</option>
+                  <option value="N2">N2</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="dual-io-grid">
+              <div class="form-group" style="margin:0;">
+                <label style="color:#15803d;">⬇ Nomor Tabung ISI MASUK (IN)</label>
+                <textarea id="inGasBottlesIn" rows="4" placeholder="Paste daftar nomor tabung masuk (pisahkan enter / koma / spasi)..."></textarea>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <label style="color:#b91c1c; margin:0;">⬆ Nomor Tabung KOSONG KEMBALI (OUT)</label>
+                  <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:11px;" onclick="openPickActiveModal()">+ Pilih dari Tabung Aktif</button>
+                </div>
+                <textarea id="inGasBottlesOut" rows="4" placeholder="Paste daftar nomor tabung kembali atau klik '+ Pilih dari Tabung Aktif'..."></textarea>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+              <input type="text" id="inGasNotes" placeholder="Keterangan / Site (misal: CP1 / CM1 / CP3)..." style="flex:1; min-width:200px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:13px;" />
+              <button type="submit" class="btn btn-primary" id="btnSaveGasSj">💾 Simpan Transaksi Surat Jalan</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SUB-VIEW C: RIWAYAT & LACAK SIKLUS NOMOR TABUNG -->
+        <div id="gasSubHistory" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <input type="text" id="histGasSearch" placeholder="Ketik Nomor Tabung (misal: 258 atau 1412371) atau No. DO..." onkeyup="renderGasHistoryTable()" style="flex:1; min-width:220px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;" />
+            <select id="histGasVendor" onchange="renderGasHistoryTable()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+              <option value="">Semua Vendor</option>
+              <option value="SAMATOR">SAMATOR</option>
+              <option value="GASINDO">GASINDO</option>
+            </select>
+            <select id="histGasDir" onchange="renderGasHistoryTable()" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+              <option value="">Semua (IN &amp; OUT)</option>
+              <option value="IN">IN (Masuk)</option>
+              <option value="OUT">OUT (Kembali)</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Vendor</th>
+                  <th>Jenis Gas</th>
+                  <th>Status</th>
+                  <th>No. Tabung</th>
+                  <th>No. Surat Jalan / DO</th>
+                  <th>Keterangan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="histGasTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW D: IMPORT EXCEL SAMATOR / GASINDO -->
+        <div id="gasSubImport" style="display:none;">
+          <div style="background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border);">
+            <h4 style="margin:0 0 6px;">Import Langsung File Excel Sirkulasi (Samator &amp; Gasindo)</h4>
+            <p style="font-size:12.5px; color:#475569; margin:0 0 12px; line-height:1.5;">
+              Mendukung langsung format file <code>Database sirkulasi Samator 2026 Updated.xlsx</code> dan <code>Database sirkulasi GASINDO.xlsx</code> (otomatis membaca seluruh sheet gas beserta kolom <strong>DATE (INC) / (INC) BOTTLE NO.</strong> dan <strong>DATE (RTN) / (RTN) BOTTLE NO.</strong> tanpa duplikasi jika di-upload ulang).
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+              <div>
+                <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Pilih Vendor File Excel:</label>
+                <select id="importGasVendor" style="padding:9px 12px; border:1px solid #cbd5e1; border-radius:9px; font-size:13px;">
+                  <option value="AUTO">Deteksi Otomatis dari Nama File / Header</option>
+                  <option value="SAMATOR">PT. SAMATOR GAS INDUSTRI</option>
+                  <option value="GASINDO">PT. GASINDO ANDALAN SUKSES</option>
+                </select>
+              </div>
+              <div style="flex:1; min-width:240px;">
+                <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Pilih File Excel (.xlsx / .xls):</label>
+                <input type="file" id="gasExcelFile" accept=".xlsx,.xls" style="width:100%; padding:7px; background:#fff; border:1px solid #cbd5e1; border-radius:9px;" />
+              </div>
+              <div style="align-self:flex-end;">
+                <button type="button" class="btn btn-success" id="btnImportGasExcel" onclick="importGasExcelFile()">📥 Import ke Database</button>
+              </div>
+            </div>
+            <div id="gasImportLog" class="log-box" style="height:130px;">Siap mengimpor file Excel sirkulasi tabung gas...</div>
+          </div>
         </div>
       </div>
     </div>
@@ -562,6 +666,31 @@
       </div>
     </div>
   </main>
+</div>
+
+<!-- ==================== MODAL PILIH TABUNG AKTIF UNTUK PENGEMBALIAN ==================== -->
+<div id="pickActiveModal" class="modal-backdrop" onclick="if(event.target===this) closePickActiveModal()">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-head">
+      <h3 id="pickActiveTitle">Pilih Tabung Aktif yang Dikembalikan</h3>
+      <button type="button" class="btn btn-outline" onclick="closePickActiveModal()">Tutup</button>
+    </div>
+    <div id="pickActiveList" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+    <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn btn-primary" onclick="applyPickedBottles()">Masukkan ke Form OUT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL RIWAYAT SIKLUS PER NOMOR TABUNG ==================== -->
+<div id="bottleCycleModal" class="modal-backdrop" onclick="if(event.target===this) document.getElementById('bottleCycleModal').classList.remove('open')">
+  <div class="modal-box" style="max-width:580px;">
+    <div class="modal-head">
+      <h3 id="bottleCycleTitle">Linimasa Siklus Tabung</h3>
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('bottleCycleModal').classList.remove('open')">Tutup</button>
+    </div>
+    <div id="bottleCycleBody"></div>
+  </div>
 </div>
 
 <!-- ==================== MODAL DETAIL BARANG & ITEM SE-GRIN ==================== -->
@@ -640,7 +769,10 @@
   let html5QrScanner = null;
   let lastSearchRows = [];
   let missingGrinList = [];
-  let samatorRowsCache = [];
+
+  // Cache untuk Tabung Gas (FIFO Engine)
+  let allGasEvents = [];
+  let activeGasCylinders = [];
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
@@ -724,11 +856,11 @@
 
     const isAdmin = profile.role === 'admin';
     document.getElementById('btnNavAudit').style.display = isAdmin ? 'inline-flex' : 'none';
-    document.getElementById('btnNavSamator').style.display = isAdmin ? 'inline-flex' : 'none';
+    document.getElementById('btnNavGas').style.display = isAdmin ? 'inline-flex' : 'none';
     document.getElementById('btnNavAdmin').style.display = isAdmin ? 'inline-flex' : 'none';
 
     if (isAdmin) {
-      document.getElementById('samDate').valueAsDate = new Date();
+      document.getElementById('inGasDate').valueAsDate = new Date();
       loadUsersList();
     }
 
@@ -741,24 +873,23 @@
   }
 
   function switchMainTab(tab) {
-    // Lindungi tab khusus admin dari akses non-admin
-    if ((tab === 'audit' || tab === 'samator' || tab === 'admin') && currentProfile?.role !== 'admin') {
+    if ((tab === 'audit' || tab === 'gas' || tab === 'admin') && currentProfile?.role !== 'admin') {
       alert('Akses khusus Admin!');
       return;
     }
 
     document.getElementById('viewSearch').style.display = tab === 'search' ? 'block' : 'none';
     document.getElementById('viewAudit').style.display = tab === 'audit' ? 'block' : 'none';
-    document.getElementById('viewSamator').style.display = tab === 'samator' ? 'block' : 'none';
+    document.getElementById('viewGas').style.display = tab === 'gas' ? 'block' : 'none';
     document.getElementById('viewAdmin').style.display = tab === 'admin' ? 'block' : 'none';
 
     document.getElementById('btnNavSearch').classList.toggle('active-nav', tab === 'search');
     document.getElementById('btnNavAudit').classList.toggle('active-nav', tab === 'audit');
-    document.getElementById('btnNavSamator').classList.toggle('active-nav', tab === 'samator');
+    document.getElementById('btnNavGas').classList.toggle('active-nav', tab === 'gas');
     document.getElementById('btnNavAdmin').classList.toggle('active-nav', tab === 'admin');
 
     if (tab === 'audit') runPdfAudit();
-    if (tab === 'samator') loadSamatorData();
+    if (tab === 'gas') loadAllGasData();
     if (tab === 'admin') loadUsersList();
   }
 
@@ -982,7 +1113,6 @@
 
     const orgFilter = document.getElementById('auditOrgFilter').value;
 
-    // 1. Ambil seluruh file PDF yang ada di bucket 'grin_pdfs' (paginasi per 1000)
     const existingPdfs = new Set();
     let offset = 0;
     while (true) {
@@ -1001,7 +1131,6 @@
       offset += 1000;
     }
 
-    // 2. Ambil seluruh nomor GRIN unik dari tabel grn_register
     let allRows = [];
     let from = 0;
     const step = 1000;
@@ -1042,14 +1171,10 @@
     missingGrinList = [];
 
     grinMap.forEach((info, no) => {
-      if (existingPdfs.has(no)) {
-        hasCount += 1;
-      } else {
-        missingGrinList.push(info);
-      }
+      if (existingPdfs.has(no)) hasCount += 1;
+      else missingGrinList.push(info);
     });
 
-    // Urutkan GRIN terbaru di atas
     missingGrinList.sort((a, b) => b.receipt_no.localeCompare(a.receipt_no, undefined, { numeric: true }));
 
     document.getElementById('statTotalGrin').textContent = totalGrin.toLocaleString('id-ID');
@@ -1103,145 +1228,555 @@
       ].join(','))
     );
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
+    a.href = URL.createObjectURL(blob);
     a.download = `GRIN_Belum_Upload_PDF_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   }
 
-  // ================= 4. DASHBOARD TABUNG SAMATOR (ADMIN ONLY) =================
-  async function saveSamatorEntry(e) {
+  // ================= 4. DASHBOARD TABUNG GAS MULTI-VENDOR (FIFO ENGINE) =================
+  function switchGasSubTab(sub) {
+    document.getElementById('gasSubActive').style.display = sub === 'active' ? 'block' : 'none';
+    document.getElementById('gasSubInput').style.display = sub === 'input' ? 'block' : 'none';
+    document.getElementById('gasSubHistory').style.display = sub === 'history' ? 'block' : 'none';
+    document.getElementById('gasSubImport').style.display = sub === 'import' ? 'block' : 'none';
+
+    document.getElementById('subTabActive').classList.toggle('active', sub === 'active');
+    document.getElementById('subTabInput').classList.toggle('active', sub === 'input');
+    document.getElementById('subTabHistory').classList.toggle('active', sub === 'history');
+    document.getElementById('subTabImport').classList.toggle('active', sub === 'import');
+  }
+
+  async function loadAllGasData() {
+    document.getElementById('activeGasTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">Menghitung saldo & siklus tabung...</td></tr>';
+
+    let rows = [];
+    let from = 0;
+    const step = 1000;
+    while (true) {
+      const { data, error } = await sb
+        .from('samator_cylinders')
+        .select('*')
+        .order('sj_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + step - 1);
+      if (error) {
+        alert('Gagal memuat data tabung: ' + error.message);
+        return;
+      }
+      if (!data || !data.length) break;
+      rows = rows.concat(data);
+      if (data.length < step) break;
+      from += step;
+    }
+
+    allGasEvents = rows;
+    computeFifoActiveCylinders();
+    renderGasBalanceCards();
+    renderActiveGasTable();
+    renderGasHistoryTable();
+  }
+
+  // Algoritma FIFO per (Vendor + Gas + Nomor Tabung) agar siklus berulang tetap akurat
+  function computeFifoActiveCylinders() {
+    const groups = new Map();
+    allGasEvents.forEach(ev => {
+      const key = `${ev.vendor}|${ev.gas_type}|${ev.cylinder_no}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(ev);
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    activeGasCylinders = [];
+
+    groups.forEach((events) => {
+      // Urutkan kronologis: tanggal asc, IN sebelum OUT jika tanggal sama, lalu id asc
+      events.sort((a, b) => {
+        if (a.sj_date !== b.sj_date) return a.sj_date.localeCompare(b.sj_date);
+        if (a.direction !== b.direction) return a.direction === 'IN' ? -1 : 1;
+        return a.id - b.id;
+      });
+
+      const inQueue = [];
+      let completedCycles = 0;
+
+      events.forEach(ev => {
+        if (ev.direction === 'IN') {
+          inQueue.push(ev);
+        } else if (ev.direction === 'OUT' && inQueue.length > 0) {
+          inQueue.shift();
+          completedCycles += 1;
+        }
+      });
+
+      inQueue.forEach(remIn => {
+        const dt = new Date(remIn.sj_date + 'T00:00:00');
+        const agingDays = Math.max(0, Math.floor((today - dt) / (1000 * 60 * 60 * 24)));
+        activeGasCylinders.push({
+          ...remIn,
+          agingDays,
+          completedCycles
+        });
+      });
+    });
+
+    // Urutkan dari yang paling lama mengendap
+    activeGasCylinders.sort((a, b) => b.agingDays - a.agingDays || a.cylinder_no.localeCompare(b.cylinder_no));
+  }
+
+  function renderGasBalanceCards() {
+    const grid = document.getElementById('gasBalanceGrid');
+    const summary = {};
+
+    activeGasCylinders.forEach(c => {
+      const key = `${c.vendor} — ${c.gas_type}`;
+      summary[key] = (summary[key] || 0) + 1;
+    });
+
+    const keys = Object.keys(summary).sort();
+    const totalSamator = activeGasCylinders.filter(c => c.vendor === 'SAMATOR').length;
+    const totalGasindo = activeGasCylinders.filter(c => c.vendor === 'GASINDO').length;
+
+    let html = `
+      <div class="stat-box" style="border-left:4px solid #3730a3;">
+        <div class="stat-label">Total Belum Kembali — SAMATOR</div>
+        <div class="stat-val">${totalSamator} <span style="font-size:12px;color:#64748b;">tabung</span></div>
+      </div>
+      <div class="stat-box" style="border-left:4px solid #0f766e;">
+        <div class="stat-label">Total Belum Kembali — GASINDO</div>
+        <div class="stat-val">${totalGasindo} <span style="font-size:12px;color:#64748b;">tabung</span></div>
+      </div>
+    `;
+
+    keys.forEach(k => {
+      html += `
+        <div class="stat-box">
+          <div class="stat-label">${k}</div>
+          <div class="stat-val">${summary[k]} <span style="font-size:12px;color:#64748b;">tabung</span></div>
+        </div>
+      `;
+    });
+
+    grid.innerHTML = html;
+  }
+
+  function renderActiveGasTable() {
+    const tbody = document.getElementById('activeGasTableBody');
+    const q = document.getElementById('activeGasSearch').value.trim().toLowerCase();
+    const vFilter = document.getElementById('activeGasVendor').value;
+    const gFilter = document.getElementById('activeGasType').value;
+    const onlyOverdue = document.getElementById('activeOnlyOverdue').checked;
+
+    const list = activeGasCylinders.filter(c => {
+      if (vFilter && c.vendor !== vFilter) return false;
+      if (gFilter && c.gas_type !== gFilter) return false;
+      if (onlyOverdue && c.agingDays <= 30) return false;
+      if (q && !c.cylinder_no.toLowerCase().includes(q) && !c.sj_number.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Tidak ada tabung belum kembali yang cocok dengan filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(c => {
+      const vBadge = c.vendor === 'SAMATOR' ? 'badge-samator' : 'badge-gasindo';
+      const ageClass = c.agingDays > 30 ? 'badge-out' : (c.agingDays > 20 ? 'badge-warn' : 'badge-in');
+      const cycleInfo = c.completedCycles > 0 ? `Pernah ${c.completedCycles}x kembali` : 'Siklus pertama';
+      return `
+        <tr onclick="openBottleCycleModal('${c.vendor}', '${c.gas_type}', '${c.cylinder_no}')">
+          <td><span class="badge ${vBadge}">${c.vendor}</span></td>
+          <td><strong>${c.gas_type}</strong></td>
+          <td><strong style="font-family:Consolas,monospace; font-size:14px;">${c.cylinder_no}</strong></td>
+          <td>${c.sj_date}</td>
+          <td>${c.sj_number}</td>
+          <td><span class="badge ${ageClass}">${c.agingDays} hari</span></td>
+          <td style="font-size:12px; color:#475569;">${cycleInfo}</td>
+          <td>
+            <button type="button" class="btn btn-outline" style="padding:4px 8px;font-size:11.5px;" onclick="event.stopPropagation(); quickReturnSingle('${c.vendor}', '${c.gas_type}', '${c.cylinder_no}')">⬆ Kembalikan</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function quickReturnSingle(vendor, gasType, cylNo) {
+    switchGasSubTab('input');
+    document.getElementById('inGasVendor').value = vendor;
+    document.getElementById('inGasType').value = gasType;
+    const outBox = document.getElementById('inGasBottlesOut');
+    const existing = outBox.value.trim();
+    outBox.value = existing ? `${existing}\n${cylNo}` : cylNo;
+  }
+
+  function openBottleCycleModal(vendor, gasType, cylNo) {
+    const events = allGasEvents
+      .filter(e => e.vendor === vendor && e.gas_type === gasType && e.cylinder_no === cylNo)
+      .sort((a, b) => a.sj_date.localeCompare(b.sj_date) || a.id - b.id);
+
+    document.getElementById('bottleCycleTitle').textContent = `Linimasa Tabung ${cylNo} (${vendor} — ${gasType})`;
+    document.getElementById('bottleCycleBody').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Status</th>
+              <th>No. Surat Jalan / DO</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${events.map(e => `
+              <tr>
+                <td>${e.sj_date}</td>
+                <td><span class="badge ${e.direction === 'IN' ? 'badge-in' : 'badge-out'}">${e.direction === 'IN' ? '⬇ MASUK' : '⬆ KEMBALI'}</span></td>
+                <td><strong>${e.sj_number}</strong></td>
+                <td>${e.notes || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    document.getElementById('bottleCycleModal').classList.add('open');
+  }
+
+  function renderGasHistoryTable() {
+    const tbody = document.getElementById('histGasTableBody');
+    const q = document.getElementById('histGasSearch').value.trim().toLowerCase();
+    const vFilter = document.getElementById('histGasVendor').value;
+    const dFilter = document.getElementById('histGasDir').value;
+
+    const sorted = [...allGasEvents].sort((a, b) => b.sj_date.localeCompare(a.sj_date) || b.id - a.id);
+    const filtered = sorted.filter(r => {
+      if (vFilter && r.vendor !== vFilter) return false;
+      if (dFilter && r.direction !== dFilter) return false;
+      if (q && !r.cylinder_no.toLowerCase().includes(q) && !r.sj_number.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Tidak ada riwayat transaksi.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.slice(0, 250).map(r => `
+      <tr onclick="openBottleCycleModal('${r.vendor}', '${r.gas_type}', '${r.cylinder_no}')">
+        <td>${r.sj_date}</td>
+        <td><span class="badge ${r.vendor === 'SAMATOR' ? 'badge-samator' : 'badge-gasindo'}">${r.vendor}</span></td>
+        <td><strong>${r.gas_type}</strong></td>
+        <td><span class="badge ${r.direction === 'IN' ? 'badge-in' : 'badge-out'}">${r.direction === 'IN' ? '⬇ IN' : '⬆ OUT'}</span></td>
+        <td><strong style="font-family:Consolas,monospace;">${r.cylinder_no}</strong></td>
+        <td>${r.sj_number}</td>
+        <td>${r.notes || '-'}</td>
+        <td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:11px;color:#dc2626;" onclick="event.stopPropagation(); deleteGasEvent(${r.id})">Hapus</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveGasSjTransaction(e) {
     e.preventDefault();
-    const btn = document.getElementById('btnSaveSamator');
-    const sjDate = document.getElementById('samDate').value;
-    const sjNumber = document.getElementById('samSj').value.trim();
-    const gasType = document.getElementById('samGas').value;
-    const direction = document.getElementById('samDir').value;
-    const rawCyl = document.getElementById('samCylinders').value;
-    const notes = document.getElementById('samNotes').value.trim();
+    const vendor = document.getElementById('inGasVendor').value;
+    const sjDate = document.getElementById('inGasDate').value;
+    const sjNumber = document.getElementById('inGasSj').value.trim();
+    const gasType = document.getElementById('inGasType').value;
+    const notes = document.getElementById('inGasNotes').value.trim();
 
-    const cylinders = rawCyl.split(/[\n,\s]+/).map(c => c.trim().toUpperCase()).filter(Boolean);
-    if (!cylinders.length) return alert('Masukkan minimal 1 nomor tabung!');
+    const listIn = document.getElementById('inGasBottlesIn').value.split(/[\n,\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+    const listOut = document.getElementById('inGasBottlesOut').value.split(/[\n,\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
 
+    if (!listIn.length && !listOut.length) {
+      return alert('Isi minimal 1 nomor tabung pada kolom MASUK (IN) atau KEMBALI (OUT)!');
+    }
+
+    // Validasi Cross-Vendor & Status Aktif untuk tabung OUT
+    const warnings = [];
+    listOut.forEach(cyl => {
+      const activeSameVendor = activeGasCylinders.find(a => a.vendor === vendor && a.gas_type === gasType && a.cylinder_no === cyl);
+      if (!activeSameVendor) {
+        const otherVendor = activeGasCylinders.find(a => a.cylinder_no === cyl);
+        if (otherVendor) {
+          warnings.push(`- Tabung ${cyl} tercatat milik ${otherVendor.vendor} (${otherVendor.gas_type}), bukan ${vendor}!`);
+        } else {
+          warnings.push(`- Tabung ${cyl} tidak ditemukan di daftar tabung aktif ${vendor} (${gasType}).`);
+        }
+      }
+    });
+
+    if (warnings.length > 0) {
+      const ok = confirm(`Peringatan Validasi Tabung Kembali:\n${warnings.join('\n')}\n\nTetap simpan transaksi ini?`);
+      if (!ok) return;
+    }
+
+    const btn = document.getElementById('btnSaveGasSj');
     btn.disabled = true;
-    const payload = cylinders.map(cyl => ({
-      sj_date: sjDate,
-      sj_number: sjNumber,
-      gas_type: gasType,
-      direction,
-      cylinder_no: cyl,
-      notes,
-      created_by: currentProfile.id
-    }));
+
+    const payload = [];
+    listIn.forEach((cyl, idx) => {
+      payload.push({
+        vendor, sj_date: sjDate, sj_number: sjNumber, gas_type: gasType, direction: 'IN',
+        cylinder_no: cyl, notes, record_hash: `MANUAL|${vendor}|${gasType}|IN|${sjDate}|${sjNumber}|${cyl}|${Date.now()}_${idx}`,
+        created_by: currentProfile.id
+      });
+    });
+    listOut.forEach((cyl, idx) => {
+      payload.push({
+        vendor, sj_date: sjDate, sj_number: sjNumber, gas_type: gasType, direction: 'OUT',
+        cylinder_no: cyl, notes, record_hash: `MANUAL|${vendor}|${gasType}|OUT|${sjDate}|${sjNumber}|${cyl}|${Date.now()}_${idx}`,
+        created_by: currentProfile.id
+      });
+    });
 
     const { error } = await sb.from('samator_cylinders').insert(payload);
     btn.disabled = false;
 
     if (error) {
-      alert('Gagal menyimpan data tabung: ' + error.message);
+      alert('Gagal menyimpan transaksi: ' + error.message);
       return;
     }
 
-    document.getElementById('samCylinders').value = '';
-    document.getElementById('samNotes').value = '';
-    loadSamatorData();
+    document.getElementById('inGasBottlesIn').value = '';
+    document.getElementById('inGasBottlesOut').value = '';
+    document.getElementById('inGasNotes').value = '';
+    await loadAllGasData();
+    switchGasSubTab('active');
   }
 
-  async function loadSamatorData() {
-    const tbody = document.getElementById('samatorTableBody');
-    const balGrid = document.getElementById('samatorBalanceGrid');
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;">Memuat data tabung...</td></tr>';
-
-    // Hitung saldo keseluruhan per jenis gas
-    const { data: allCyl, error: balErr } = await sb
-      .from('samator_cylinders')
-      .select('gas_type, direction');
-
-    if (!balErr && allCyl) {
-      const stats = {};
-      allCyl.forEach(r => {
-        if (!stats[r.gas_type]) stats[r.gas_type] = { in: 0, out: 0 };
-        if (r.direction === 'IN') stats[r.gas_type].in += 1;
-        else stats[r.gas_type].out += 1;
-      });
-
-      const types = Object.keys(stats);
-      balGrid.innerHTML = types.length
-        ? types.map(g => {
-            const diff = stats[g].in - stats[g].out;
-            return `
-              <div class="stat-box">
-                <div class="stat-label">Saldo Tabung ${g} di Plant</div>
-                <div class="stat-val">${diff} <span style="font-size:12px;font-weight:600;color:#64748b;">tabung</span></div>
-                <div style="font-size:11px;color:#64748b;margin-top:4px;">Masuk: ${stats[g].in} • Kembali: ${stats[g].out}</div>
-              </div>
-            `;
-          }).join('')
-        : '<div class="stat-box"><div class="stat-label">Belum ada transaksi tabung Samator</div><div class="stat-val">0</div></div>';
-    }
-
-    // Ambil daftar riwayat terfilter
-    let q = sb.from('samator_cylinders').select('*').order('sj_date', { ascending: false }).order('id', { ascending: false }).limit(200);
-    const search = document.getElementById('samSearch').value.trim();
-    const fGas = document.getElementById('samFilterGas').value;
-    const fDir = document.getElementById('samFilterDir').value;
-
-    if (search) q = q.or(`cylinder_no.ilike.%${search}%,sj_number.ilike.%${search}%`);
-    if (fGas) q = q.eq('gas_type', fGas);
-    if (fDir) q = q.eq('direction', fDir);
-
-    const { data, error } = await q;
-    if (error) {
-      tbody.innerHTML = `<tr><td colspan="7" style="color:#dc2626;padding:16px;">${error.message}</td></tr>`;
-      return;
-    }
-
-    samatorRowsCache = data || [];
-    if (!samatorRowsCache.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b;">Belum ada riwayat transaksi tabung.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = samatorRowsCache.map(r => `
-      <tr>
-        <td>${r.sj_date}</td>
-        <td><strong>${r.sj_number}</strong></td>
-        <td><strong>${r.gas_type}</strong></td>
-        <td><span class="badge ${r.direction === 'IN' ? 'badge-in' : 'badge-out'}">${r.direction === 'IN' ? '⬇ IN (Masuk)' : '⬆ OUT (Kembali)'}</span></td>
-        <td><strong style="font-family:Consolas,monospace;">${r.cylinder_no}</strong></td>
-        <td style="color:#475569;">${r.notes || '-'}</td>
-        <td><button type="button" class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#dc2626;" onclick="deleteSamatorRow(${r.id})">Hapus</button></td>
-      </tr>
-    `).join('');
-  }
-
-  async function deleteSamatorRow(id) {
-    if (!confirm('Hapus catatan tabung ini?')) return;
+  async function deleteGasEvent(id) {
+    if (!confirm('Hapus catatan transaksi tabung ini?')) return;
     const { error } = await sb.from('samator_cylinders').delete().eq('id', id);
     if (error) return alert('Gagal menghapus: ' + error.message);
-    loadSamatorData();
+    loadAllGasData();
   }
 
-  function exportSamatorCsv() {
-    if (!samatorRowsCache.length) return alert('Tidak ada data untuk di-export.');
-    const headers = ['Tanggal_SJ', 'No_SJ', 'Jenis_Gas', 'Arah', 'No_Tabung', 'Keterangan'];
+  function openPickActiveModal() {
+    const vendor = document.getElementById('inGasVendor').value;
+    const gasType = document.getElementById('inGasType').value;
+    const candidates = activeGasCylinders.filter(c => c.vendor === vendor && c.gas_type === gasType);
+
+    document.getElementById('pickActiveTitle').textContent = `Tabung Aktif ${vendor} — ${gasType} (${candidates.length} tabung)`;
+    const box = document.getElementById('pickActiveList');
+
+    if (!candidates.length) {
+      box.innerHTML = '<p style="text-align:center;color:#64748b;padding:16px;">Tidak ada tabung aktif untuk vendor & jenis gas ini.</p>';
+    } else {
+      box.innerHTML = candidates.map(c => `
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" class="pick-cyl-chk" value="${c.cylinder_no}" />
+            <strong style="font-family:Consolas,monospace;">${c.cylinder_no}</strong>
+          </span>
+          <span style="font-size:12px;color:#64748b;">Masuk: ${c.sj_date} (${c.agingDays} hari)</span>
+        </label>
+      `).join('');
+    }
+    document.getElementById('pickActiveModal').classList.add('open');
+  }
+
+  function closePickActiveModal() { document.getElementById('pickActiveModal').classList.remove('open'); }
+
+  function applyPickedBottles() {
+    const picked = Array.from(document.querySelectorAll('.pick-cyl-chk:checked')).map(el => el.value);
+    if (picked.length) {
+      const outBox = document.getElementById('inGasBottlesOut');
+      const existing = outBox.value.split(/[\n,\s]+/).map(s => s.trim()).filter(Boolean);
+      const merged = Array.from(new Set([...existing, ...picked]));
+      outBox.value = merged.join('\n');
+    }
+    closePickActiveModal();
+  }
+
+  function exportActiveGasCsv() {
+    if (!activeGasCylinders.length) return alert('Tidak ada data tabung belum kembali.');
+    const headers = ['Vendor', 'Jenis_Gas', 'No_Tabung', 'Tanggal_Masuk', 'No_DO_Masuk', 'Umur_Hari', 'Siklus_Sebelumnya'];
     const lines = [headers.join(',')].concat(
-      samatorRowsCache.map(r => [
-        `"${r.sj_date}"`,
-        `"${r.sj_number}"`,
-        `"${r.gas_type}"`,
-        `"${r.direction}"`,
-        `"${r.cylinder_no}"`,
-        `"${(r.notes || '').replace(/"/g, '""')}"`
+      activeGasCylinders.map(c => [
+        `"${c.vendor}"`,
+        `"${c.gas_type}"`,
+        `"${c.cylinder_no}"`,
+        `"${c.sj_date}"`,
+        `"${c.sj_number}"`,
+        c.agingDays,
+        c.completedCycles
       ].join(','))
     );
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `Rekap_Tabung_Samator_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `Audit_Tabung_Belum_Kembali_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
+  }
+
+  // Parser Import Excel Format Samator & Gasindo
+  function addGasImportLog(msg, color = '#38bdf8') {
+    const box = document.getElementById('gasImportLog');
+    const time = new Date().toLocaleTimeString('id-ID');
+    box.innerHTML += `<div style="color:${color};">[${time}] ${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function parseExcelDateToIso(val) {
+    if (!val) return null;
+    if (val instanceof Date && !isNaN(val)) {
+      return val.toISOString().slice(0, 10);
+    }
+    if (typeof val === 'number') {
+      const d = XLSX.SSF.parse_date_code(val);
+      if (d) return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+    }
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+    return null;
+  }
+
+  async function importGasExcelFile() {
+    const fileInput = document.getElementById('gasExcelFile');
+    const file = fileInput.files[0];
+    if (!file) return alert('Pilih file Excel (.xlsx) terlebih dahulu!');
+
+    const btn = document.getElementById('btnImportGasExcel');
+    btn.disabled = true;
+    addGasImportLog(`Membaca file: ${file.name}...`, '#fbbf24');
+
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+
+      let selectedVendor = document.getElementById('importGasVendor').value;
+      if (selectedVendor === 'AUTO') {
+        const fnameUpper = file.name.toUpperCase();
+        if (fnameUpper.includes('GASINDO')) selectedVendor = 'GASINDO';
+        else if (fnameUpper.includes('SAMATOR')) selectedVendor = 'SAMATOR';
+        else {
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const topRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' }).slice(0, 3);
+          const topText = JSON.stringify(topRows).toUpperCase();
+          selectedVendor = topText.includes('GASINDO') ? 'GASINDO' : 'SAMATOR';
+        }
+      }
+
+      addGasImportLog(`Vendor terdeteksi: ${selectedVendor} (${wb.SheetNames.length} sheet)`, '#38bdf8');
+      const recordsMap = new Map();
+
+      wb.SheetNames.forEach(sheetName => {
+        const sheet = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+        const headerIdx = rows.findIndex(r =>
+          r.some(c => String(c).toUpperCase().includes('BOTTLE NO'))
+        );
+        if (headerIdx === -1) return;
+
+        const headers = rows[headerIdx].map(h => String(h).trim().toUpperCase());
+        const idxIncDate = headers.findIndex(h => h.includes('DATE') && h.includes('INC'));
+        const idxIncBottle = headers.findIndex(h => h.includes('INC') && h.includes('BOTTLE'));
+        const idxIncDo = headers.findIndex(h => h.includes('DO NO') && h.includes('INC'));
+
+        const idxRtnDate = headers.findIndex(h => h.includes('DATE') && h.includes('RTN'));
+        const idxRtnBottle = headers.findIndex(h => h.includes('RTN') && h.includes('BOTTLE'));
+        const idxRtnDo = headers.findIndex(h => h.includes('DO NO') && h.includes('RTN'));
+
+        const gasType = sheetName.trim().toUpperCase();
+        let currIncDate = null;
+        let currIncDo = '-';
+        let currRtnDate = null;
+        let currRtnDo = '-';
+        let lpgCounter = 0;
+
+        for (let r = headerIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+
+          if (idxIncDate > -1 && row[idxIncDate]) {
+            const parsed = parseExcelDateToIso(row[idxIncDate]);
+            if (parsed) {
+              currIncDate = parsed;
+              currIncDo = (idxIncDo > -1 && row[idxIncDo]) ? String(row[idxIncDo]).trim() : '-';
+            }
+          } else if (idxIncDo > -1 && row[idxIncDo]) {
+            currIncDo = String(row[idxIncDo]).trim();
+          }
+
+          if (idxIncBottle > -1 && row[idxIncBottle] !== '' && row[idxIncBottle] !== null) {
+            let bNo = String(row[idxIncBottle]).trim().toUpperCase();
+            if (bNo.endsWith('.0')) bNo = bNo.slice(0, -2);
+            if (bNo === 'LPG 50 KG') {
+              lpgCounter += 1;
+              bNo = `LPG-50KG-${String(lpgCounter).padStart(2, '0')}`;
+            }
+            if (bNo && currIncDate) {
+              const hash = `XLS|${selectedVendor}|${gasType}|IN|${currIncDate}|${currIncDo}|${bNo}|R${r}`;
+              recordsMap.set(hash, {
+                vendor: selectedVendor,
+                sj_date: currIncDate,
+                sj_number: currIncDo || '-',
+                gas_type: gasType,
+                direction: 'IN',
+                cylinder_no: bNo,
+                notes: `Import Excel (${sheetName})`,
+                record_hash: hash,
+                created_by: currentProfile.id
+              });
+            }
+          }
+
+          if (idxRtnDate > -1 && row[idxRtnDate]) {
+            const parsed = parseExcelDateToIso(row[idxRtnDate]);
+            if (parsed) {
+              currRtnDate = parsed;
+              currRtnDo = (idxRtnDo > -1 && row[idxRtnDo]) ? String(row[idxRtnDo]).trim() : '-';
+            }
+          } else if (idxRtnDo > -1 && row[idxRtnDo]) {
+            currRtnDo = String(row[idxRtnDo]).trim();
+          }
+
+          if (idxRtnBottle > -1 && row[idxRtnBottle] !== '' && row[idxRtnBottle] !== null) {
+            let bNo = String(row[idxRtnBottle]).trim().toUpperCase();
+            if (bNo.endsWith('.0')) bNo = bNo.slice(0, -2);
+            if (bNo && currRtnDate) {
+              const hash = `XLS|${selectedVendor}|${gasType}|OUT|${currRtnDate}|${currRtnDo}|${bNo}|R${r}`;
+              recordsMap.set(hash, {
+                vendor: selectedVendor,
+                sj_date: currRtnDate,
+                sj_number: currRtnDo || '-',
+                gas_type: gasType,
+                direction: 'OUT',
+                cylinder_no: bNo,
+                notes: `Import Excel (${sheetName})`,
+                record_hash: hash,
+                created_by: currentProfile.id
+              });
+            }
+          }
+        }
+      });
+
+      const payload = Array.from(recordsMap.values());
+      if (!payload.length) {
+        addGasImportLog('[INFO] Tidak ada baris tabung valid yang terbaca.', '#fbbf24');
+        btn.disabled = false;
+        return;
+      }
+
+      for (let i = 0; i < payload.length; i += 250) {
+        const chunk = payload.slice(i, i + 250);
+        const { error } = await sb.from('samator_cylinders').upsert(chunk, { onConflict: 'record_hash' });
+        if (error) throw error;
+      }
+
+      addGasImportLog(`[OK] Berhasil mengimpor ${payload.length} transaksi tabung (${selectedVendor})!`, '#34d399');
+      await loadAllGasData();
+    } catch (err) {
+      addGasImportLog(`[GAGAL] ${err.message}`, '#f87171');
+    } finally {
+      btn.disabled = false;
+      fileInput.value = '';
+    }
   }
 
   // ================= 5. UPLOAD XLS & PDF + APPROVAL (ADMIN ONLY) =================
