@@ -757,7 +757,7 @@
 
     let rows = data || [];
 
-    // Filter rentang tanggal di sisi klien berdasarkan receipt_date Oracle (DD-MON-YY)
+    // Filter rentang tanggal berdasarkan receipt_date Oracle (DD-MON-YY)
     if (dateFrom || dateTo) {
       rows = rows.filter(r => {
         const iso = parseOracleDateToIso(r.receipt_date);
@@ -1123,7 +1123,7 @@
     a.click();
   }
 
-  // ================= 4. UPLOAD XLS (ANTI-DUPLIKAT) & PDF + APPROVAL =================
+  // ================= 4. UPLOAD XLS (ANTI-DUPLIKAT + KOREKSI KOLOM SUB-INV) & PDF =================
   function addLog(msg, color = '#38bdf8') {
     const box = document.getElementById('uploadLog');
     const time = new Date().toLocaleTimeString('id-ID');
@@ -1239,6 +1239,27 @@
               }
             }
 
+            // Koreksi pergeseran 1 kolom akibat sel GL Code + GL Amount bergabung pada baris data HTML Oracle
+            let subInvVal = getVal(idxSubInv);
+            let createdByVal = getVal(idxCreatedBy);
+
+            if (subInvVal && (subInvVal.includes(',') || !/^(CP|CM|TIN|TIC|WH|RM|FG)/i.test(subInvVal))) {
+              const prevVal = idxSubInv > 0 ? getVal(idxSubInv - 1) : '';
+              if (/^(CP|CM|TIN|TIC|WH|RM|FG)/i.test(prevVal)) {
+                createdByVal = subInvVal;
+                subInvVal = prevVal;
+              } else {
+                if (!createdByVal || /^\d{2}-[A-Z]{3}-\d{2}/i.test(createdByVal)) createdByVal = subInvVal;
+                subInvVal = '';
+              }
+            } else if (!subInvVal && idxSubInv > 0) {
+              const prevVal = getVal(idxSubInv - 1);
+              if (/^(CP|CM|TIN|TIC|WH|RM|FG)/i.test(prevVal)) {
+                subInvVal = prevVal;
+                if (idxCreatedBy > 0) createdByVal = getVal(idxCreatedBy - 1);
+              }
+            }
+
             const recQty = cleanNum(getVal(idxRecQty));
             const accQty = cleanNum(getVal(idxAccQty));
             const rejQty = cleanNum(getVal(idxRejQty));
@@ -1273,8 +1294,8 @@
               deliver_qty: delQty,
               unit_price: cleanNum(getVal(idxPrice)),
               currency_code: getVal(idxCurr),
-              sub_inv: getVal(idxSubInv),
-              receipt_created_by: getVal(idxCreatedBy)
+              sub_inv: subInvVal,
+              receipt_created_by: createdByVal
             });
           }
         } else {
