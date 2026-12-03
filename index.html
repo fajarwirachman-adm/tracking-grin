@@ -71,7 +71,7 @@
     .btn-outline:hover { background: #f1f5f9; }
     .btn-full { width: 100%; }
 
-    /* NAVBAR RINGKAS */
+    /* NAVBAR */
     .navbar {
       background: var(--primary); color: #fff; padding: 11px 18px; position: sticky; top: 0; z-index: 50;
       box-shadow: 0 2px 8px rgba(15,23,42,0.15);
@@ -88,7 +88,7 @@
 
     /* HERO SEARCH BOX */
     .search-hero {
-      max-width: 780px; margin: 28px auto 20px; text-align: center; transition: margin 0.25s ease;
+      max-width: 820px; margin: 28px auto 20px; text-align: center; transition: margin 0.25s ease;
     }
     .search-hero.compact { margin: 4px auto 16px; max-width: 100%; text-align: left; }
     .search-hero h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--primary); }
@@ -103,15 +103,17 @@
       flex: 1; border: none; padding: 10px 12px; font-size: 15px; outline: none; min-width: 0;
     }
     .filter-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 12px;
-      font-size: 12.5px; color: #475569;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px;
+      font-size: 12px; color: #475569;
     }
     .search-hero.compact .filter-row { justify-content: flex-start; }
     .filter-pill {
       background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 5px 12px;
       display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
     }
-    .filter-pill select { border: none; background: transparent; font-weight: 600; color: #334155; outline: none; }
+    .filter-pill select, .filter-pill input[type="date"] {
+      border: none; background: transparent; font-weight: 600; color: #334155; outline: none; font-size: 12px;
+    }
 
     /* CARDS & STATS */
     .card {
@@ -138,8 +140,9 @@
       box-shadow: 0 2px 6px rgba(15,23,42,0.04); overflow: hidden;
     }
     .results-header {
-      padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex;
-      justify-content: space-between; align-items: center; background: #f8fafc; font-size: 12.5px;
+      padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: #f8fafc; font-size: 12.5px;
     }
     .table-wrap { overflow-x: auto; max-height: 65vh; border: 1px solid var(--border); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -246,7 +249,7 @@
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
-    <p class="auth-sub">GRN Lookup — TIN Cilegon</p>
+    <p class="auth-sub">Mini-WMS &amp; GRN Lookup — TIN Cilegon</p>
 
     <div id="loginRegisterBox">
       <div class="auth-tabs">
@@ -286,7 +289,7 @@
   <header class="navbar">
     <div class="navbar-inner">
       <div>
-        <div class="brand-title">TRACKING RECEIPT</div>
+        <div class="brand-title">📦 TRACKING RECEIPT</div>
         <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
       </div>
       <div class="nav-actions">
@@ -305,11 +308,11 @@
     <!-- ==================== VIEW 1: PENCARIAN UMUM ==================== -->
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
-        <h2>SEARCH</h2>
-        <p>Ketik kata kunci (contoh: <strong>GRIN No</strong>), Partcode, PO, atau Vendor Name</p>
+        <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
+        <p>Ketik beberapa kata kunci sekaligus (contoh: <strong>flange cl300</strong>), Partcode, PO, atau GRIN No.</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: GRIN No, PO No, atau Partcode" onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -323,6 +326,14 @@
               <option value="TIC">TIC</option>
             </select>
           </div>
+          <div class="filter-pill">
+            <span>Dari:</span>
+            <input type="date" id="qDateFrom" onchange="if(hasActiveQuery()) searchGrn()" />
+          </div>
+          <div class="filter-pill">
+            <span>Sampai:</span>
+            <input type="date" id="qDateTo" onchange="if(hasActiveQuery()) searchGrn()" />
+          </div>
           <label class="filter-pill" style="cursor:pointer; color:#b91c1c; font-weight:600;">
             <input type="checkbox" id="qOnlyReject" onchange="searchGrn()" /> Hanya Reject (&gt; 0)
           </label>
@@ -331,8 +342,11 @@
 
       <div id="resultsSection" class="results-card" style="display:none;">
         <div class="results-header">
-          <span id="resultCount" style="font-weight:700; color:#334155;">-</span>
-          <span style="color:#64748b; font-size:11.5px;">Klik baris untuk lihat detail &amp; daftar item se-GRIN</span>
+          <div>
+            <span id="resultCount" style="font-weight:700; color:#334155;">-</span>
+            <span style="color:#64748b; font-size:11.5px; margin-left:8px;">• Klik baris untuk detail &amp; daftar item se-GRIN</span>
+          </div>
+          <button type="button" class="btn btn-success" style="padding:5px 11px; font-size:12px;" onclick="exportSearchResultsCsv()">📥 Export CSV</button>
         </div>
 
         <div class="table-wrap desktop-table" style="border:none; border-radius:0;">
@@ -427,7 +441,7 @@
       <div class="admin-grid">
         <div class="card">
           <h3 style="margin:0 0 10px;">1. Upload Data GRN Register (.xls Oracle)</h3>
-          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Pilih 1–2 file .xls per proses. Data lama tidak tertimpa.</p>
+          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Aman untuk upload ulang tanggal yang sama — data lama ter-update otomatis tanpa duplikat.</p>
           <div class="file-drop">
             <input type="file" id="xlsFiles" accept=".xls,.xlsx,.html" multiple />
           </div>
@@ -666,11 +680,29 @@
     if (tab === 'admin') loadUsersList();
   }
 
-  // ================= 2. FAST RPC MULTI-KEYWORD SEARCH & DETAIL MODAL =================
+  // ================= 2. FAST RPC SEARCH + DATE FILTER + CSV EXPORT =================
+  const MONTH_MAP = {
+    JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06',
+    JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12'
+  };
+
+  function parseOracleDateToIso(str) {
+    if (!str) return null;
+    const m = String(str).trim().toUpperCase().match(/^(\d{1,2})-([A-Z]{3})-(\d{2,4})$/);
+    if (!m) return null;
+    const dd = m[1].padStart(2, '0');
+    const mm = MONTH_MAP[m[2]];
+    if (!mm) return null;
+    const yyyy = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
   function hasActiveQuery() {
     return Boolean(
       document.getElementById('qUniversal').value.trim() ||
       document.getElementById('qOrg').value.trim() ||
+      document.getElementById('qDateFrom').value ||
+      document.getElementById('qDateTo').value ||
       document.getElementById('qOnlyReject').checked
     );
   }
@@ -678,6 +710,8 @@
   function resetSearch() {
     document.getElementById('qUniversal').value = '';
     document.getElementById('qOrg').value = '';
+    document.getElementById('qDateFrom').value = '';
+    document.getElementById('qDateTo').value = '';
     document.getElementById('qOnlyReject').checked = false;
     document.getElementById('searchHero').classList.remove('compact');
     document.getElementById('resultsSection').style.display = 'none';
@@ -688,9 +722,11 @@
   async function searchGrn() {
     const q = document.getElementById('qUniversal').value.trim();
     const org = document.getElementById('qOrg').value.trim();
+    const dateFrom = document.getElementById('qDateFrom').value;
+    const dateTo = document.getElementById('qDateTo').value;
     const onlyReject = document.getElementById('qOnlyReject').checked;
 
-    if (!q && !org && !onlyReject) {
+    if (!q && !org && !dateFrom && !dateTo && !onlyReject) {
       resetSearch();
       return;
     }
@@ -719,7 +755,28 @@
       return;
     }
 
-    lastSearchRows = data || [];
+    let rows = data || [];
+
+    // Filter rentang tanggal di sisi klien berdasarkan receipt_date Oracle (DD-MON-YY)
+    if (dateFrom || dateTo) {
+      rows = rows.filter(r => {
+        const iso = parseOracleDateToIso(r.receipt_date);
+        if (!iso) return false;
+        if (dateFrom && iso < dateFrom) return false;
+        if (dateTo && iso > dateTo) return false;
+        return true;
+      });
+    }
+
+    // Urutkan kronologis dari tanggal receipt terbaru
+    rows.sort((a, b) => {
+      const da = parseOracleDateToIso(a.receipt_date) || '0000-00-00';
+      const db = parseOracleDateToIso(b.receipt_date) || '0000-00-00';
+      if (db !== da) return db.localeCompare(da);
+      return (b.id || 0) - (a.id || 0);
+    });
+
+    lastSearchRows = rows;
     countEl.textContent = `Ditemukan ${lastSearchRows.length} data`;
 
     if (!lastSearchRows.length) {
@@ -775,6 +832,30 @@
         </div>
       `;
     }).join('');
+  }
+
+  function exportSearchResultsCsv() {
+    if (!lastSearchRows.length) return alert('Belum ada hasil pencarian untuk di-export.');
+    const headers = ['No_GRIN', 'Tanggal_Receipt', 'No_PO', 'Item_Code', 'Deskripsi_Barang', 'Receive_Qty', 'Deliver_Qty', 'Reject_Qty', 'UOM', 'Sub_Inv'];
+    const lines = [headers.join(',')].concat(
+      lastSearchRows.map(r => [
+        `"${r.receipt_no || ''}"`,
+        `"${r.receipt_date || ''}"`,
+        `"${r.po_no || ''}"`,
+        `"${r.item_code || ''}"`,
+        `"${String(r.item_desc || '').replace(/"/g, '""')}"`,
+        r.receive_qty ?? 0,
+        r.deliver_qty ?? 0,
+        r.reject_qty ?? 0,
+        `"${r.uom || ''}"`,
+        `"${r.sub_inv || ''}"`
+      ].join(','))
+    );
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Hasil_Tracking_GRIN_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
   }
 
   async function openDetailModal(idx) {
@@ -1042,7 +1123,7 @@
     a.click();
   }
 
-  // ================= 4. UPLOAD XLS & PDF + APPROVAL (ADMIN ONLY) =================
+  // ================= 4. UPLOAD XLS (ANTI-DUPLIKAT) & PDF + APPROVAL =================
   function addLog(msg, color = '#38bdf8') {
     const box = document.getElementById('uploadLog');
     const time = new Date().toLocaleTimeString('id-ID');
@@ -1056,7 +1137,7 @@
     return isNaN(n) ? 0 : n;
   }
 
- async function prosesUploadXls() {
+  async function prosesUploadXls() {
     const input = document.getElementById('xlsFiles');
     const files = Array.from(input.files);
     if (!files.length) return alert('Pilih minimal 1 file .xls terlebih dahulu!');
@@ -1076,9 +1157,16 @@
         const isHtml = /<html|<table/i.test(rawText.slice(0, 1500));
 
         const recordsMap = new Map();
+        const occurrenceMap = new Map();
+
+        const buildStableHash = (recNo, poNo, prNo, itemCode, recQty) => {
+          const baseKey = `${recNo}|${poNo}|${prNo}|${itemCode}|${recQty}`;
+          const count = (occurrenceMap.get(baseKey) || 0) + 1;
+          occurrenceMap.set(baseKey, count);
+          return `${baseKey}|${count}`;
+        };
 
         if (isHtml) {
-          // Parser khusus HTML Oracle BI Publisher (menjaga urutan kolom meski ada sub-table PR/GL)
           const doc = new DOMParser().parseFromString(rawText, 'text/html');
           const tables = Array.from(doc.querySelectorAll('table'));
 
@@ -1134,7 +1222,7 @@
 
           for (let i = headerRowIdx + 1; i < allDirectRows.length; i++) {
             const cells = Array.from(allDirectRows[i].querySelectorAll(':scope > th, :scope > td'));
-            if (cells.length < 10) continue; // Lewati baris sub-table yang terpisah
+            if (cells.length < 10) continue;
 
             const getVal = (idx) => (idx > -1 && cells[idx]) ? norm(cells[idx].textContent) : '';
 
@@ -1143,7 +1231,6 @@
             if (!recNo && !itemCode) continue;
             if (recNo.toLowerCase().includes('total') || recNo.toLowerCase().includes('receipt no')) continue;
 
-            // Ambil 6 nilai dari sub-table PR (PR No, PR Date, Promised Date, Need By Date, Project No, Task No)
             let prNo = '', prDate = '', promDate = '', needDate = '', projNo = '', taskNo = '';
             if (idxPrBlock > -1 && cells[idxPrBlock]) {
               const subCells = Array.from(cells[idxPrBlock].querySelectorAll('td, th')).map(c => norm(c.textContent));
@@ -1158,7 +1245,7 @@
             const delQty = cleanNum(getVal(idxDelQty));
             const poNo = getVal(idxPoNo);
 
-            const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+            const recordHash = buildStableHash(recNo, poNo, prNo, itemCode, recQty);
 
             recordsMap.set(recordHash, {
               record_hash: recordHash,
@@ -1191,7 +1278,6 @@
             });
           }
         } else {
-          // Fallback jika suatu saat upload file .xlsx biner standar
           const wb = XLSX.read(buf, { type: 'array' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
@@ -1248,7 +1334,8 @@
             const rejQty = idxRejQty > -1 ? cleanNum(r[idxRejQty]) : 0;
             const delQty = idxDelQty > -1 ? cleanNum(r[idxDelQty]) : 0;
             const poNo = idxPoNo > -1 ? norm(r[idxPoNo]) : '';
-            const recordHash = `${recNo}|${poNo}|${itemCode}|${recQty}|${delQty}|${i}`;
+            const prNo = idxPrNo > -1 ? norm(r[idxPrNo]) : '';
+            const recordHash = buildStableHash(recNo, poNo, prNo, itemCode, recQty);
 
             recordsMap.set(recordHash, {
               record_hash: recordHash,
@@ -1260,7 +1347,7 @@
               buyer: idxBuyer > -1 ? norm(r[idxBuyer]) : '',
               vendor_code: idxVenCode > -1 ? norm(r[idxVenCode]) : '',
               vendor_name: idxVenName > -1 ? norm(r[idxVenName]) : '',
-              pr_no: idxPrNo > -1 ? norm(r[idxPrNo]) : '',
+              pr_no: prNo,
               pr_date: idxPrDate > -1 ? norm(r[idxPrDate]) : '',
               promised_date: idxPromDate > -1 ? norm(r[idxPromDate]) : '',
               need_by_date: idxNeedDate > -1 ? norm(r[idxNeedDate]) : '',
@@ -1293,7 +1380,7 @@
           if (error) throw error;
         }
 
-        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan.`, '#34d399');
+        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan / diperbarui.`, '#34d399');
       } catch (err) {
         addLog(`[GAGAL] ${file.name}: ${err.message}`, '#f87171');
       }
