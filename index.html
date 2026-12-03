@@ -295,7 +295,7 @@
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
-    <p class="auth-sub">Mini-WMS, GRN &amp; Rack Map — TIN Cilegon</p>
+    <p class="auth-sub">GRIN Lookup</p>
 
     <div id="loginRegisterBox">
       <div class="auth-tabs">
@@ -335,7 +335,7 @@
   <header class="navbar">
     <div class="navbar-inner">
       <div>
-        <div class="brand-title">📦 TRACKING RECEIPT</div>
+        <div class="brand-title">TRACKING RECEIPT</div>
         <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
       </div>
       <div class="nav-actions">
@@ -355,11 +355,11 @@
     <!-- ==================== VIEW 1: PENCARIAN GRIN ==================== -->
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
-        <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
-        <p>Ketik beberapa kata kunci sekaligus (contoh: <strong>flange cl300</strong>), Partcode, PO, atau GRIN No.</p>
+        <h2>Tracking Receipt</h2>
+        <p>Ketik kata kunci (contoh: <strong>Partcode, PO, GRIN No atau Vendor Name</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: PO No, Partcode atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -369,8 +369,9 @@
             <span>Org:</span>
             <select id="qOrg" onchange="if(hasActiveQuery()) searchGrn()">
               <option value="">Semua</option>
-              <option value="TIN">TIN</option>
-              <option value="TIC">TIC</option>
+              <option value="TIN">CP1</option>
+              <option value="TIN">CM1</option>
+              <option value="TIC">CP3</option>
             </select>
           </div>
           <div class="filter-pill">
@@ -461,7 +462,7 @@
                 <th>Item Code &amp; Deskripsi</th>
                 <th>Onhand Qty</th>
                 <th>Project / Task</th>
-                <th>Asal PO &amp; GRIN (Jejak Kardex)</th>
+                <th>Asal PO &amp; GRIN (Kardex)</th>
               </tr>
             </thead>
             <tbody id="mapItemsTableBody"></tbody>
