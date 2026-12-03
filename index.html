@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRACKING RECEIPT — TIN Cilegon</title>
+  <title>TRACKING RECEIPT</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -197,15 +197,18 @@
     .rack-tile {
       padding: 6px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;
       border: 1px solid #cbd5e1; background: #fff; color: #334155; transition: 0.15s;
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 5px; user-select: none;
     }
     .rack-tile:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.08); }
     .rack-tile.has-stock { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
     .rack-tile.is-incoming { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
-    .rack-tile.active-rack { background: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important; }
     .rack-tile.highlight-match {
       background: #10b981 !important; color: #fff !important; border-color: #059669 !important;
       animation: pulseRack 1.2s infinite;
+    }
+    .rack-tile.active-rack {
+      background: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important;
+      box-shadow: 0 0 0 2px #93c5fd;
     }
     @keyframes pulseRack {
       0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
@@ -233,7 +236,7 @@
     .file-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
     .log-box {
       background: #0f172a; color: #38bdf8; font-family: Consolas, monospace; font-size: 12px;
-      padding: 14px; border-radius: 10px; height: 150px; overflow-y: auto; line-height: 1.5;
+      padding: 14px; border-radius: 10px; height: 170px; overflow-y: auto; line-height: 1.5;
     }
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
     .badge-admin { background: #dbeafe; color: #1d4ed8; }
@@ -311,7 +314,7 @@
           <label for="authPassword">Password (min. 6 karakter)</label>
           <input type="password" id="authPassword" placeholder="Masukkan password..." minlength="6" required />
         </div>
-        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">Masuk ke Sistem</button>
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">Login</button>
       </form>
       <p id="authMsg" style="font-size:12.5px; margin-top:12px; text-align:center; color:#dc2626;"></p>
     </div>
@@ -336,11 +339,11 @@
     <div class="navbar-inner">
       <div>
         <div class="brand-title">TRACKING RECEIPT</div>
-        <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
+        <div class="brand-sub" id="topUserInfo">Warehouse Tracking Receipt</div>
       </div>
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost active-nav" id="btnNavSearch" onclick="switchMainTab('search')">🔍 GRIN Lookup</button>
-        <button type="button" class="btn btn-ghost" id="btnNavMap" onclick="switchMainTab('map')">🗺️ Denah &amp; Onhand</button>
+        <button type="button" class="btn btn-ghost" id="btnNavMap" onclick="switchMainTab('map')">Onhand</button>
         <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR</button>
         <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Label QR</button>
         <!-- MENU KHUSUS ADMIN -->
@@ -356,10 +359,10 @@
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
         <h2>Tracking Receipt</h2>
-        <p>Ketik kata kunci (contoh: <strong>Partcode, PO, GRIN No atau Vendor Name</p>
+        <p>Ketik kata kunci  (contoh: </strong>)GRIN No, Partcode, PO, atau Vendor Name</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: PO No, Partcode atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -369,9 +372,8 @@
             <span>Org:</span>
             <select id="qOrg" onchange="if(hasActiveQuery()) searchGrn()">
               <option value="">Semua</option>
-              <option value="TIN">CP1</option>
-              <option value="TIN">CM1</option>
-              <option value="TIC">CP3</option>
+              <option value="TIN">TIN</option>
+              <option value="TIC">TIC</option>
             </select>
           </div>
           <div class="filter-pill">
@@ -423,7 +425,7 @@
         <div class="card-head">
           <div>
             <h3>🗺️ Visual Warehouse Map &amp; Pelacakan Asal PO per Rak</h3>
-            <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Cari Partcode/Rak untuk menyalakan lokasi pada denah, atau klik kotak rak untuk melihat isi &amp; asal PO/GRIN-nya.</p>
+            <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Klik satu atau beberapa kotak rak sekaligus (multi-select) untuk melihat gabungan isi rak &amp; asal PO/GRIN-nya.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" onclick="clearMapFilter()">Reset Pilihan Rak</button>
@@ -440,7 +442,7 @@
           <span><span class="legend-dot" style="background:#fef3c7; border:1px solid #f59e0b;"></span>Zona Incoming (<code>S2.000.00</code> / <code>SM.000.00</code>)</span>
           <span><span class="legend-dot" style="background:#eff6ff; border:1px solid #93c5fd;"></span>Rak Stok Terisi</span>
           <span><span class="legend-dot" style="background:#10b981;"></span>Lokasi Item Dicari (Menyala)</span>
-          <span><span class="legend-dot" style="background:#2563eb;"></span>Rak Sedang Dipilih</span>
+          <span><span class="legend-dot" style="background:#2563eb;"></span>Rak Dipilih (Bisa Multi-Pilih)</span>
         </div>
 
         <div id="warehouseZonesGrid" class="zone-grid">
@@ -462,7 +464,7 @@
                 <th>Item Code &amp; Deskripsi</th>
                 <th>Onhand Qty</th>
                 <th>Project / Task</th>
-                <th>Asal PO &amp; GRIN (Kardex)</th>
+                <th>Asal PO &amp; GRIN (Jejak Kardex)</th>
               </tr>
             </thead>
             <tbody id="mapItemsTableBody"></tbody>
@@ -686,11 +688,11 @@
   let rawAuditGrinMap = new Map();
   let existingPdfSet = new Set();
 
-  // State untuk Denah Rak & Trace Onhand
+  // State untuk Denah Rak & Trace Onhand (Multi-Select)
   let allOnhandRows = [];
   let allKardexRows = [];
   let poTraceByItemMap = new Map();
-  let selectedRackPrefix = '';
+  let selectedRackPrefixes = new Set();
   let filteredMapRows = [];
 
   // ================= 1. AUTH & SESSION =================
@@ -816,10 +818,8 @@
   function parseOracleDateToIso(str) {
     if (!str) return null;
     const clean = String(str).trim();
-    // Format YYYY-MM-DD (dari Material Transaction)
     const isoMatch = clean.match(/^(\d{4}-\d{2}-\d{2})/);
     if (isoMatch) return isoMatch[1];
-    // Format DD-MON-YY (dari Oracle HTML / Kardex / GRN)
     const m = clean.toUpperCase().match(/^(\d{1,2})-([A-Z]{3})-(\d{2,4})$/);
     if (!m) return null;
     const dd = m[1].padStart(2, '0');
@@ -1091,7 +1091,7 @@
     window.open(data.signedUrl, '_blank');
   }
 
-  // ================= 3. VISUAL WAREHOUSE MAP & TRACE PO ONHAND =================
+  // ================= 3. VISUAL WAREHOUSE MAP (MULTI-SELECT) & TRACE PO ONHAND =================
   function getRackPrefix(locator) {
     if (!locator) return 'LAINNYA';
     const clean = String(locator).trim();
@@ -1258,7 +1258,6 @@
       }).join('');
     }
 
-    // Filter tabel berdasarkan multi-select rak + kata kunci pencarian
     filteredMapRows = allOnhandRows.filter(r => {
       if (selectedRackPrefixes.size > 0 && !selectedRackPrefixes.has(getRackPrefix(r.locator))) {
         return false;
@@ -1290,120 +1289,6 @@
     }
 
     tbody.innerHTML = filteredMapRows.slice(0, 500).map(r => {
-      const isInc = /^(S2\.000|SM\.000)/i.test(String(r.locator || ''));
-      const locHtml = `<span class="${isInc ? 'loc-badge-inc' : 'loc-badge'}">${r.locator || '-'}</span>`;
-
-      const itemKey = String(r.item_code || '').trim();
-      const projKey = String(r.project_no || '').trim();
-      const traces = poTraceByItemMap.get(`${itemKey}||${projKey}`) || poTraceByItemMap.get(itemKey) || [];
-
-      const traceHtml = traces.length
-        ? traces.slice(0, 3).map(t =>
-            `<div class="po-chip" title="Vendor: ${t.vendor} | Tgl: ${t.date}">PO ${t.po_no} • GRIN ${t.receipt_no} (${t.qty})</div>`
-          ).join('')
-        : `<span style="color:#94a3b8; font-size:11.5px;">Belum ada di Kardex</span>`;
-
-      return `
-        <tr>
-          <td>${locHtml}</td>
-          <td style="white-space:nowrap; font-size:12px;">${r.sub_inv || '-'}</td>
-          <td>
-            <div class="item-main">${r.item_code || '-'}</div>
-            <div class="item-sub">${r.item_desc || '-'}</div>
-          </td>
-          <td style="white-space:nowrap;"><strong>${r.onhand_qty ?? 0}</strong> <span style="color:#64748b; font-size:11.5px;">${r.uom || ''}</span></td>
-          <td style="font-size:11.5px; color:#334155;">
-            <div>${r.project_no || '-'}</div>
-            <div style="color:#64748b;">${r.task_no || ''}</div>
-          </td>
-          <td>${traceHtml}</td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-    allOnhandRows.forEach(r => {
-      const prefix = getRackPrefix(r.locator);
-      if (!rackStats.has(prefix)) rackStats.set(prefix, { prefix, itemCount: 0, totalQty: 0 });
-      const st = rackStats.get(prefix);
-      st.itemCount += 1;
-      st.totalQty += Number(r.onhand_qty) || 0;
-
-      if (tokens.length) {
-        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
-        if (tokens.every(t => hay.includes(t))) {
-          matchedPrefixes.add(prefix);
-        }
-      }
-    });
-
-    const zonesDef = [
-      { id: 'INCOMING', title: '🟡 ZONA INCOMING (Menunggu Putaway)', match: (p) => p.startsWith('S2.000') || p.startsWith('SM.000'), isInc: true },
-      { id: 'P2', title: '🔵 ZONA RAK P2 (Bought-Out / General)', match: (p) => p.startsWith('P2.') },
-      { id: 'M2', title: '🔵 ZONA RAK M2 (Mechanical / Valve)', match: (p) => p.startsWith('M2.') },
-      { id: 'PR', title: '🔵 ZONA RAK PR (Raw Material / Fasteners)', match: (p) => p.startsWith('PR.') },
-      { id: 'R2R', title: '🔵 ZONA RAK R2R (Round Bar / Pipe)', match: (p) => p.startsWith('R2R') },
-      { id: 'FLOOR', title: '📦 AREA FLOOR / STAGING / REJECT (F2, FL, CB, ES, WP)', match: (p) => !p.startsWith('S2.000') && !p.startsWith('SM.000') && !p.startsWith('P2.') && !p.startsWith('M2.') && !p.startsWith('PR.') && !p.startsWith('R2R') }
-    ];
-
-    const zonesGrid = document.getElementById('warehouseZonesGrid');
-    if (!allOnhandRows.length) {
-      zonesGrid.innerHTML = '<div style="padding:14px; color:#b45309;">Belum ada data Onhand. Silakan upload file <strong>onhand_*.xlsx</strong> di tab Admin.</div>';
-    } else {
-      zonesGrid.innerHTML = zonesDef.map(z => {
-        const racks = Array.from(rackStats.values())
-          .filter(st => z.match(st.prefix))
-          .sort((a, b) => a.prefix.localeCompare(b.prefix, undefined, { numeric: true }));
-
-        if (!racks.length) return '';
-
-        const tilesHtml = racks.map(st => {
-          const isMatch = matchedPrefixes.has(st.prefix);
-          const isSelected = selectedRackPrefix === st.prefix;
-          let cls = 'rack-tile ' + (z.isInc ? 'is-incoming' : 'has-stock');
-          if (isMatch) cls += ' highlight-match';
-          if (isSelected) cls += ' active-rack';
-          return `<div class="${cls}" onclick="selectRackTile('${st.prefix}')" title="${st.itemCount} item (${st.totalQty} qty)">
-            <span>${st.prefix}</span>
-            <span style="opacity:0.75; font-size:10px;">(${st.itemCount})</span>
-          </div>`;
-        }).join('');
-
-        return `
-          <div class="zone-box ${z.isInc ? 'incoming-zone' : ''}">
-            <div class="zone-title">
-              <span>${z.title}</span>
-              <span style="font-size:11px; color:#64748b;">${racks.length} blok</span>
-            </div>
-            <div class="rack-cells">${tilesHtml}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    filteredMapRows = allOnhandRows.filter(r => {
-      if (selectedRackPrefix && getRackPrefix(r.locator) !== selectedRackPrefix) return false;
-      if (tokens.length) {
-        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
-        if (!tokens.every(t => hay.includes(t))) return false;
-      }
-      return true;
-    });
-
-    const titleEl = document.getElementById('mapSelectionTitle');
-    const countEl = document.getElementById('mapSelectionCount');
-    titleEl.textContent = selectedRackPrefix
-      ? `Isi Rak ${selectedRackPrefix} & Asal PO`
-      : (tokens.length ? `Hasil Pencarian Lokasi "${q}"` : 'Semua Stok Onhand & Jejak Asal PO');
-    countEl.textContent = `(${filteredMapRows.length} baris stok)`;
-
-    const tbody = document.getElementById('mapItemsTableBody');
-    if (!filteredMapRows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Tidak ada item pada filter/rak ini.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = filteredMapRows.slice(0, 300).map(r => {
       const isInc = /^(S2\.000|SM\.000)/i.test(String(r.locator || ''));
       const locHtml = `<span class="${isInc ? 'loc-badge-inc' : 'loc-badge'}">${r.locator || '-'}</span>`;
 
@@ -1899,8 +1784,8 @@
           continue;
         }
 
-        for (let c = 0; c < payload.length; c += 250) {
-          const { error } = await sb.from('grn_register').upsert(payload.slice(c, c + 250), { onConflict: 'record_hash' });
+        for (let c = 0; c < payload.length; c += 500) {
+          const { error } = await sb.from('grn_register').upsert(payload.slice(c, c + 500), { onConflict: 'record_hash' });
           if (error) throw error;
         }
 
@@ -1925,18 +1810,19 @@
 
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
-      addLog(`Membaca Mutasi (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
+      addLog(`Membaca Mutasi (${fIdx + 1}/${files.length}): ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)...`, '#fbbf24');
 
       try {
         const buf = await file.arrayBuffer();
-        const rawText = new TextDecoder('utf-8').decode(buf);
-        const isHtml = /<html|<table/i.test(rawText.slice(0, 1500));
+        const rawText = new TextDecoder('utf-8').decode(buf.slice(0, 2000));
+        const isHtml = /<html|<table/i.test(rawText);
         const recordsMap = new Map();
         const occMap = new Map();
 
         let rowsMatrix = [];
         if (isHtml) {
-          const doc = new DOMParser().parseFromString(rawText, 'text/html');
+          const fullText = new TextDecoder('utf-8').decode(buf);
+          const doc = new DOMParser().parseFromString(fullText, 'text/html');
           const tables = Array.from(doc.querySelectorAll('table'));
           let targetTbl = null;
 
@@ -1967,7 +1853,6 @@
         );
         if (headerIdx === -1) throw new Error('Header Kardex / Material Transaction tidak dikenali');
 
-        // Ambil kemunculan pertama tiap nama kolom (menghindari duplikat .1 / .2 pada Material Transaction)
         const headers = rowsMatrix[headerIdx].map(h => h.toLowerCase().replace(/\.\d+$/, '').trim());
         const findCol = (kws) => {
           for (const k of kws) {
@@ -2046,9 +1931,15 @@
           continue;
         }
 
-        for (let c = 0; c < payload.length; c += 250) {
-          const { error } = await sb.from('kardex_ledger').upsert(payload.slice(c, c + 250), { onConflict: 'kardex_hash' });
+        addLog(`Mengunggah ${payload.length} baris mutasi ke server...`, '#38bdf8');
+        const batchSize = 1000;
+        for (let c = 0; c < payload.length; c += batchSize) {
+          const { error } = await sb.from('kardex_ledger').upsert(payload.slice(c, c + batchSize), { onConflict: 'kardex_hash' });
           if (error) throw error;
+          if (payload.length > 3000) {
+            const pct = Math.min(100, Math.round(((c + batchSize) / payload.length) * 100));
+            addLog(`...progress ${file.name}: ${pct}%`, '#94a3b8');
+          }
         }
         addLog(`[OK] ${file.name}: ${payload.length} mutasi tersimpan.`, '#34d399');
       } catch (err) {
@@ -2119,8 +2010,8 @@
       const { error: delErr } = await sb.from('item_onhand').delete().neq('id', 0);
       if (delErr) throw delErr;
 
-      for (let c = 0; c < payload.length; c += 300) {
-        const { error } = await sb.from('item_onhand').insert(payload.slice(c, c + 300));
+      for (let c = 0; c < payload.length; c += 500) {
+        const { error } = await sb.from('item_onhand').insert(payload.slice(c, c + 500));
         if (error) throw error;
       }
 
