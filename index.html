@@ -77,14 +77,14 @@
       box-shadow: 0 2px 8px rgba(15,23,42,0.15);
     }
     .navbar-inner {
-      max-width: 1240px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
     .brand-title { font-weight: 800; font-size: 15.5px; letter-spacing: 0.3px; }
     .brand-sub { font-size: 11px; color: #94a3b8; }
     .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     /* CONTAINER */
-    .container { max-width: 1240px; margin: 0 auto; padding: 20px 16px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px; }
 
     /* HERO SEARCH BOX */
     .search-hero {
@@ -148,7 +148,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
       background: #f8fafc; color: #475569; font-weight: 700; text-align: left;
-      padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; white-space: nowrap;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; white-space: nowrap; z-index: 2;
     }
     td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     tbody tr { cursor: pointer; transition: background 0.1s; }
@@ -158,7 +158,15 @@
     .item-sub { font-size: 12px; color: #475569; margin-top: 2px; line-height: 1.35; max-width: 380px; }
     .loc-badge {
       background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; white-space: nowrap; display: inline-block;
+    }
+    .loc-badge-inc {
+      background: #fef3c7; color: #b45309; border: 1px solid #fde68a;
+      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; white-space: nowrap; display: inline-block;
+    }
+    .po-chip {
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+      padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; margin: 2px 3px 2px 0;
     }
     .reject-pill { background: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; }
     .pdf-btn {
@@ -166,6 +174,44 @@
       border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
     .pdf-btn:hover { background: var(--accent); color: #fff; }
+
+    /* VISUAL WAREHOUSE MAP */
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-bottom: 14px; align-items: center;
+    }
+    .legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
+    .zone-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .zone-box {
+      border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px; background: #f8fafc;
+    }
+    .zone-box.incoming-zone { border-color: #f59e0b; background: #fffbeb; }
+    .zone-title {
+      font-size: 12.5px; font-weight: 800; color: var(--primary); margin: 0 0 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .rack-cells {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .rack-tile {
+      padding: 6px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .rack-tile:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.08); }
+    .rack-tile.has-stock { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .rack-tile.is-incoming { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .rack-tile.active-rack { background: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important; }
+    .rack-tile.highlight-match {
+      background: #10b981 !important; color: #fff !important; border-color: #059669 !important;
+      animation: pulseRack 1.2s infinite;
+    }
+    @keyframes pulseRack {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
 
     /* MOBILE CARD VIEW */
     .mobile-cards { display: none; padding: 12px; gap: 10px; flex-direction: column; }
@@ -183,8 +229,8 @@
     }
 
     /* ADMIN GRIDS */
-    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .file-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; margin-bottom: 10px; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .file-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
     .log-box {
       background: #0f172a; color: #38bdf8; font-family: Consolas, monospace; font-size: 12px;
       padding: 14px; border-radius: 10px; height: 150px; overflow-y: auto; line-height: 1.5;
@@ -203,7 +249,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 720px; max-height: 90vh;
+      background: #fff; border-radius: 14px; width: 100%; max-width: 740px; max-height: 90vh;
       overflow-y: auto; padding: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
@@ -249,7 +295,7 @@
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
-    <p class="auth-sub">Mini-WMS &amp; GRN Lookup — TIN Cilegon</p>
+    <p class="auth-sub">Mini-WMS, GRN &amp; Rack Map — TIN Cilegon</p>
 
     <div id="loginRegisterBox">
       <div class="auth-tabs">
@@ -293,7 +339,8 @@
         <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
       </div>
       <div class="nav-actions">
-        <button type="button" class="btn btn-ghost active-nav" id="btnNavSearch" onclick="switchMainTab('search')">🔍 Pencarian</button>
+        <button type="button" class="btn btn-ghost active-nav" id="btnNavSearch" onclick="switchMainTab('search')">🔍 GRIN Lookup</button>
+        <button type="button" class="btn btn-ghost" id="btnNavMap" onclick="switchMainTab('map')">🗺️ Denah &amp; Onhand</button>
         <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR</button>
         <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Label QR</button>
         <!-- MENU KHUSUS ADMIN -->
@@ -305,7 +352,7 @@
   </header>
 
   <main class="container">
-    <!-- ==================== VIEW 1: PENCARIAN UMUM ==================== -->
+    <!-- ==================== VIEW 1: PENCARIAN GRIN ==================== -->
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
         <h2>Cari Data Penerimaan &amp; Lokasi Barang</h2>
@@ -369,7 +416,61 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 2: DASHBOARD AUDIT PDF GRIN (ADMIN ONLY) ==================== -->
+    <!-- ==================== VIEW 2: DENAH RAK INTERAKTIF & TRACE PO ONHAND ==================== -->
+    <div id="viewMap" style="display:none;">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>🗺️ Visual Warehouse Map &amp; Pelacakan Asal PO per Rak</h3>
+            <p style="font-size:12px; color:#64748b; margin:4px 0 0;">Cari Partcode/Rak untuk menyalakan lokasi pada denah, atau klik kotak rak untuk melihat isi &amp; asal PO/GRIN-nya.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="clearMapFilter()">Reset Pilihan Rak</button>
+            <button type="button" class="btn btn-success" onclick="exportMapResultsCsv()">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="search-bar-wrap" style="margin-bottom:14px;">
+          <input type="text" id="mapSearchInput" placeholder="Cari Item Code, Deskripsi, Nomor Rak (misal: P2.B02, S2.000), atau Project..." onkeyup="filterWarehouseMap()" />
+          <button type="button" class="btn btn-primary" onclick="filterWarehouseMap()">Sorot di Denah</button>
+        </div>
+
+        <div class="map-legend">
+          <span><span class="legend-dot" style="background:#fef3c7; border:1px solid #f59e0b;"></span>Zona Incoming (<code>S2.000.00</code> / <code>SM.000.00</code>)</span>
+          <span><span class="legend-dot" style="background:#eff6ff; border:1px solid #93c5fd;"></span>Rak Stok Terisi</span>
+          <span><span class="legend-dot" style="background:#10b981;"></span>Lokasi Item Dicari (Menyala)</span>
+          <span><span class="legend-dot" style="background:#2563eb;"></span>Rak Sedang Dipilih</span>
+        </div>
+
+        <div id="warehouseZonesGrid" class="zone-grid">
+          <div style="padding:20px; color:#64748b; font-size:13px;">Memuat denah rak dan saldo Onhand...</div>
+        </div>
+
+        <div class="results-header" style="border-radius:10px 10px 0 0; border:1px solid var(--border); border-bottom:none;">
+          <div>
+            <strong id="mapSelectionTitle">Daftar Stok Onhand &amp; Jejak Asal PO</strong>
+            <span id="mapSelectionCount" style="color:#64748b; font-size:12px; margin-left:8px;">-</span>
+          </div>
+        </div>
+        <div class="table-wrap" style="border-radius:0 0 10px 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Lokasi / Rak</th>
+                <th>Sub-Inv</th>
+                <th>Item Code &amp; Deskripsi</th>
+                <th>Onhand Qty</th>
+                <th>Project / Task</th>
+                <th>Asal PO &amp; GRIN (Jejak Kardex)</th>
+              </tr>
+            </thead>
+            <tbody id="mapItemsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: DASHBOARD AUDIT PDF GRIN (ADMIN ONLY) ==================== -->
     <div id="viewAudit" style="display:none;">
       <div class="card">
         <div class="card-head">
@@ -436,36 +537,54 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 3: DASHBOARD ADMIN UPLOAD & APPROVAL ==================== -->
+    <!-- ==================== VIEW 4: DASHBOARD ADMIN UPLOAD & APPROVAL ==================== -->
     <div id="viewAdmin" style="display:none;">
       <div class="admin-grid">
         <div class="card">
-          <h3 style="margin:0 0 10px;">1. Upload Data GRN Register (.xls Oracle)</h3>
-          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Aman untuk upload ulang tanggal yang sama — data lama ter-update otomatis tanpa duplikat.</p>
+          <h3 style="margin:0 0 8px;">1. Upload GRN Register (.xls)</h3>
+          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Data penerimaan barang Oracle (anti-duplikat &amp; koreksi Sub-Inv).</p>
           <div class="file-drop">
             <input type="file" id="xlsFiles" accept=".xls,.xlsx,.html" multiple />
           </div>
-          <button type="button" class="btn btn-success btn-full" id="btnUploadXls" onclick="prosesUploadXls()">Upload Data .xls</button>
+          <button type="button" class="btn btn-success btn-full" id="btnUploadXls" onclick="prosesUploadXls()">Upload Data GRN (.xls)</button>
         </div>
 
         <div class="card">
-          <h3 style="margin:0 0 10px;">2. Upload Scan PDF GRIN</h3>
-          <p style="font-size:12px; color:#64748b; margin:0 0 10px;">Nama file wajib sesuai Nomor GRIN (contoh: <strong>2500459.pdf</strong>).</p>
+          <h3 style="margin:0 0 8px;">2. Upload Scan PDF GRIN</h3>
+          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Nama file wajib sesuai Nomor GRIN (contoh: <strong>1518656.pdf</strong>).</p>
           <div class="file-drop">
             <input type="file" id="pdfFiles" accept=".pdf" multiple />
           </div>
           <button type="button" class="btn btn-primary btn-full" id="btnUploadPdf" onclick="prosesUploadPdf()">Upload File PDF</button>
         </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;">3. Upload Kardex (.xls)</h3>
+          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Riwayat mutasi PO Receipt &amp; Subinventory Transfer ke rak fisik.</p>
+          <div class="file-drop">
+            <input type="file" id="kardexFiles" accept=".xls,.xlsx,.html" multiple />
+          </div>
+          <button type="button" class="btn btn-warning btn-full" id="btnUploadKardex" onclick="prosesUploadKardex()">Upload Kardex (.xls)</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;">4. Upload Onhand (.xlsx)</h3>
+          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Snapshot posisi stok aktif per rak (memperbarui Denah Rak).</p>
+          <div class="file-drop">
+            <input type="file" id="onhandFiles" accept=".xlsx,.xls" />
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="btnUploadOnhand" onclick="prosesUploadOnhand()">Upload Onhand (.xlsx)</button>
+        </div>
       </div>
 
       <div class="card">
         <h3 style="margin:0 0 10px;">Log Aktivitas Upload</h3>
-        <div id="uploadLog" class="log-box">Siap menerima file .xls atau .pdf...</div>
+        <div id="uploadLog" class="log-box">Siap menerima file .xls, .xlsx, atau .pdf...</div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h3>3. Daftar User &amp; Approval Akses</h3>
+          <h3>5. Daftar User &amp; Approval Akses</h3>
           <button type="button" class="btn btn-outline" onclick="loadUsersList()">🔄 Refresh</button>
         </div>
         <div class="table-wrap">
@@ -566,6 +685,13 @@
   let rawAuditGrinMap = new Map();
   let existingPdfSet = new Set();
 
+  // State untuk Denah Rak & Trace Onhand
+  let allOnhandRows = [];
+  let allKardexRows = [];
+  let poTraceByItemMap = new Map();
+  let selectedRackPrefix = '';
+  let filteredMapRows = [];
+
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
     const clean = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
@@ -650,10 +776,7 @@
     document.getElementById('btnNavAudit').style.display = isAdmin ? 'inline-flex' : 'none';
     document.getElementById('btnNavAdmin').style.display = isAdmin ? 'inline-flex' : 'none';
 
-    if (isAdmin) {
-      loadUsersList();
-    }
-
+    if (isAdmin) loadUsersList();
     resetSearch();
   }
 
@@ -669,13 +792,16 @@
     }
 
     document.getElementById('viewSearch').style.display = tab === 'search' ? 'block' : 'none';
+    document.getElementById('viewMap').style.display = tab === 'map' ? 'block' : 'none';
     document.getElementById('viewAudit').style.display = tab === 'audit' ? 'block' : 'none';
     document.getElementById('viewAdmin').style.display = tab === 'admin' ? 'block' : 'none';
 
     document.getElementById('btnNavSearch').classList.toggle('active-nav', tab === 'search');
+    document.getElementById('btnNavMap').classList.toggle('active-nav', tab === 'map');
     document.getElementById('btnNavAudit').classList.toggle('active-nav', tab === 'audit');
     document.getElementById('btnNavAdmin').classList.toggle('active-nav', tab === 'admin');
 
+    if (tab === 'map') loadWarehouseMapData();
     if (tab === 'audit') runPdfAudit();
     if (tab === 'admin') loadUsersList();
   }
@@ -757,7 +883,6 @@
 
     let rows = data || [];
 
-    // Filter rentang tanggal berdasarkan receipt_date Oracle (DD-MON-YY)
     if (dateFrom || dateTo) {
       rows = rows.filter(r => {
         const iso = parseOracleDateToIso(r.receipt_date);
@@ -768,7 +893,6 @@
       });
     }
 
-    // Urutkan kronologis dari tanggal receipt terbaru
     rows.sort((a, b) => {
       const da = parseOracleDateToIso(a.receipt_date) || '0000-00-00';
       const db = parseOracleDateToIso(b.receipt_date) || '0000-00-00';
@@ -961,7 +1085,259 @@
     window.open(data.signedUrl, '_blank');
   }
 
-  // ================= 3. DASHBOARD AUDIT PDF GRIN (ADMIN ONLY) =================
+  // ================= 3. VISUAL WAREHOUSE MAP & TRACE PO ONHAND =================
+  function getRackPrefix(locator) {
+    if (!locator) return 'LAINNYA';
+    const clean = String(locator).trim();
+    if (/^S2\.000/i.test(clean)) return 'S2.000.00';
+    if (/^SM\.000/i.test(clean)) return 'SM.000.00';
+    const parts = clean.split('.');
+    if (parts.length >= 2) return `${parts[0]}.${parts[1]}`.toUpperCase();
+    return clean.toUpperCase();
+  }
+
+  async function loadWarehouseMapData() {
+    const zonesGrid = document.getElementById('warehouseZonesGrid');
+    const tbody = document.getElementById('mapItemsTableBody');
+    zonesGrid.innerHTML = '<div style="padding:16px; color:#64748b;">Memuat denah rak & riwayat Kardex...</div>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data...</td></tr>';
+
+    // 1. Ambil seluruh data Onhand
+    let ohList = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await sb.from('item_onhand').select('*').range(from, from + 999);
+      if (error) {
+        zonesGrid.innerHTML = `<div style="color:#dc2626; padding:12px;">Error Onhand: ${error.message}</div>`;
+        return;
+      }
+      if (!data || !data.length) break;
+      ohList = ohList.concat(data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    allOnhandRows = ohList;
+
+    // 2. Ambil riwayat Kardex (PO Receipt & Transfer)
+    let kdList = [];
+    from = 0;
+    while (true) {
+      const { data, error } = await sb
+        .from('kardex_ledger')
+        .select('item_code, tx_type, source_no, receipt_no, vendor_name, tx_date, tx_qty, item_locator, transfer_locator, project_no')
+        .range(from, from + 999);
+      if (error) break;
+      if (!data || !data.length) break;
+      kdList = kdList.concat(data);
+      if (data.length < 1000) break;
+      from += 1000;
+    }
+    allKardexRows = kdList;
+
+    // 3. Bangun indeks jejak PO/GRIN per (Item + Project) dari Kardex
+    poTraceByItemMap = new Map();
+    const sortedKd = [...allKardexRows].sort((a, b) => {
+      const da = parseOracleDateToIso(a.tx_date) || '0000-00-00';
+      const db = parseOracleDateToIso(b.tx_date) || '0000-00-00';
+      return db.localeCompare(da);
+    });
+
+    sortedKd.forEach(k => {
+      if (k.tx_type === 'PO Receipt' && (k.source_no || k.receipt_no)) {
+        const itemKey = String(k.item_code || '').trim();
+        const projKey = String(k.project_no || '').trim();
+        const fullKey = `${itemKey}||${projKey}`;
+
+        const entry = {
+          po_no: k.source_no || '-',
+          receipt_no: k.receipt_no || '-',
+          vendor: k.vendor_name || '-',
+          date: k.tx_date || '-',
+          qty: Number(k.tx_qty) || 0,
+          project: projKey
+        };
+
+        if (!poTraceByItemMap.has(fullKey)) poTraceByItemMap.set(fullKey, []);
+        const listProj = poTraceByItemMap.get(fullKey);
+        if (!listProj.some(x => x.po_no === entry.po_no && x.receipt_no === entry.receipt_no)) {
+          listProj.push(entry);
+        }
+
+        if (!poTraceByItemMap.has(itemKey)) poTraceByItemMap.set(itemKey, []);
+        const listItem = poTraceByItemMap.get(itemKey);
+        if (!listItem.some(x => x.po_no === entry.po_no && x.receipt_no === entry.receipt_no)) {
+          listItem.push(entry);
+        }
+      }
+    });
+
+    filterWarehouseMap();
+  }
+
+  function clearMapFilter() {
+    selectedRackPrefix = '';
+    document.getElementById('mapSearchInput').value = '';
+    filterWarehouseMap();
+  }
+
+  function selectRackTile(prefix) {
+    selectedRackPrefix = (selectedRackPrefix === prefix) ? '' : prefix;
+    filterWarehouseMap();
+  }
+
+  function filterWarehouseMap() {
+    const q = document.getElementById('mapSearchInput').value.trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    // Kelompokkan semua rak yang ada di Onhand ke dalam Zona Gudang
+    const rackStats = new Map();
+    const matchedPrefixes = new Set();
+
+    allOnhandRows.forEach(r => {
+      const prefix = getRackPrefix(r.locator);
+      if (!rackStats.has(prefix)) rackStats.set(prefix, { prefix, itemCount: 0, totalQty: 0 });
+      const st = rackStats.get(prefix);
+      st.itemCount += 1;
+      st.totalQty += Number(r.onhand_qty) || 0;
+
+      if (tokens.length) {
+        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
+        if (tokens.every(t => hay.includes(t))) {
+          matchedPrefixes.add(prefix);
+        }
+      }
+    });
+
+    const zonesDef = [
+      { id: 'INCOMING', title: '🟡 ZONA INCOMING (Menunggu Putaway)', match: (p) => p.startsWith('S2.000') || p.startsWith('SM.000'), isInc: true },
+      { id: 'P2', title: '🔵 ZONA RAK P2 (Bought-Out / General)', match: (p) => p.startsWith('P2.') },
+      { id: 'M2', title: '🔵 ZONA RAK M2 (Mechanical / Valve)', match: (p) => p.startsWith('M2.') },
+      { id: 'PR', title: '🔵 ZONA RAK PR (Raw Material / Fasteners)', match: (p) => p.startsWith('PR.') },
+      { id: 'R2R', title: '🔵 ZONA RAK R2R (Round Bar / Pipe)', match: (p) => p.startsWith('R2R') },
+      { id: 'FLOOR', title: '📦 AREA FLOOR / STAGING / REJECT (F2, FL, CB, ES, WP)', match: (p) => !p.startsWith('S2.000') && !p.startsWith('SM.000') && !p.startsWith('P2.') && !p.startsWith('M2.') && !p.startsWith('PR.') && !p.startsWith('R2R') }
+    ];
+
+    const zonesGrid = document.getElementById('warehouseZonesGrid');
+    if (!allOnhandRows.length) {
+      zonesGrid.innerHTML = '<div style="padding:14px; color:#b45309;">Belum ada data Onhand. Silakan upload file <strong>onhand_*.xlsx</strong> di tab Admin.</div>';
+    } else {
+      zonesGrid.innerHTML = zonesDef.map(z => {
+        const racks = Array.from(rackStats.values())
+          .filter(st => z.match(st.prefix))
+          .sort((a, b) => a.prefix.localeCompare(b.prefix, undefined, { numeric: true }));
+
+        if (!racks.length) return '';
+
+        const tilesHtml = racks.map(st => {
+          const isMatch = matchedPrefixes.has(st.prefix);
+          const isSelected = selectedRackPrefix === st.prefix;
+          let cls = 'rack-tile ' + (z.isInc ? 'is-incoming' : 'has-stock');
+          if (isMatch) cls += ' highlight-match';
+          if (isSelected) cls += ' active-rack';
+          return `<div class="${cls}" onclick="selectRackTile('${st.prefix}')" title="${st.itemCount} item (${st.totalQty} qty)">
+            <span>${st.prefix}</span>
+            <span style="opacity:0.75; font-size:10px;">(${st.itemCount})</span>
+          </div>`;
+        }).join('');
+
+        return `
+          <div class="zone-box ${z.isInc ? 'incoming-zone' : ''}">
+            <div class="zone-title">
+              <span>${z.title}</span>
+              <span style="font-size:11px; color:#64748b;">${racks.length} blok</span>
+            </div>
+            <div class="rack-cells">${tilesHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Filter tabel detail Onhand di bawah denah
+    filteredMapRows = allOnhandRows.filter(r => {
+      if (selectedRackPrefix && getRackPrefix(r.locator) !== selectedRackPrefix) return false;
+      if (tokens.length) {
+        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
+        if (!tokens.every(t => hay.includes(t))) return false;
+      }
+      return true;
+    });
+
+    const titleEl = document.getElementById('mapSelectionTitle');
+    const countEl = document.getElementById('mapSelectionCount');
+    titleEl.textContent = selectedRackPrefix
+      ? `Isi Rak ${selectedRackPrefix} & Asal PO`
+      : (tokens.length ? `Hasil Pencarian Lokasi "${q}"` : 'Semua Stok Onhand & Jejak Asal PO');
+    countEl.textContent = `(${filteredMapRows.length} baris stok)`;
+
+    const tbody = document.getElementById('mapItemsTableBody');
+    if (!filteredMapRows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Tidak ada item pada filter/rak ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filteredMapRows.slice(0, 300).map(r => {
+      const isInc = /^(S2\.000|SM\.000)/i.test(String(r.locator || ''));
+      const locHtml = `<span class="${isInc ? 'loc-badge-inc' : 'loc-badge'}">${r.locator || '-'}</span>`;
+
+      const itemKey = String(r.item_code || '').trim();
+      const projKey = String(r.project_no || '').trim();
+      const traces = poTraceByItemMap.get(`${itemKey}||${projKey}`) || poTraceByItemMap.get(itemKey) || [];
+
+      const traceHtml = traces.length
+        ? traces.slice(0, 3).map(t =>
+            `<div class="po-chip" title="Vendor: ${t.vendor} | Tgl: ${t.date}">PO ${t.po_no} • GRIN ${t.receipt_no} (${t.qty})</div>`
+          ).join('')
+        : `<span style="color:#94a3b8; font-size:11.5px;">Belum ada di Kardex</span>`;
+
+      return `
+        <tr>
+          <td>${locHtml}</td>
+          <td style="white-space:nowrap; font-size:12px;">${r.sub_inv || '-'}</td>
+          <td>
+            <div class="item-main">${r.item_code || '-'}</div>
+            <div class="item-sub">${r.item_desc || '-'}</div>
+          </td>
+          <td style="white-space:nowrap;"><strong>${r.onhand_qty ?? 0}</strong> <span style="color:#64748b; font-size:11.5px;">${r.uom || ''}</span></td>
+          <td style="font-size:11.5px; color:#334155;">
+            <div>${r.project_no || '-'}</div>
+            <div style="color:#64748b;">${r.task_no || ''}</div>
+          </td>
+          <td>${traceHtml}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportMapResultsCsv() {
+    if (!filteredMapRows.length) return alert('Tidak ada data stok pada tampilan saat ini.');
+    const headers = ['Lokasi_Rak', 'Sub_Inv', 'Item_Code', 'Deskripsi', 'Onhand_Qty', 'UOM', 'Project', 'Task', 'Jejak_PO_GRIN'];
+    const lines = [headers.join(',')].concat(
+      filteredMapRows.map(r => {
+        const itemKey = String(r.item_code || '').trim();
+        const projKey = String(r.project_no || '').trim();
+        const traces = poTraceByItemMap.get(`${itemKey}||${projKey}`) || poTraceByItemMap.get(itemKey) || [];
+        const traceStr = traces.map(t => `PO ${t.po_no} / GRIN ${t.receipt_no} (${t.qty})`).join(' ; ');
+        return [
+          `"${r.locator || ''}"`,
+          `"${r.sub_inv || ''}"`,
+          `"${r.item_code || ''}"`,
+          `"${String(r.item_desc || '').replace(/"/g, '""')}"`,
+          r.onhand_qty ?? 0,
+          `"${r.uom || ''}"`,
+          `"${r.project_no || ''}"`,
+          `"${r.task_no || ''}"`,
+          `"${traceStr}"`
+        ].join(',');
+      })
+    );
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Onhand_Trace_PO_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  // ================= 4. DASHBOARD AUDIT PDF GRIN (ADMIN ONLY) =================
   async function runPdfAudit() {
     const tbody = document.getElementById('auditTableBody');
     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;">Membandingkan database GRIN & Qty Reject dengan Storage PDF...</td></tr>';
@@ -1123,7 +1499,7 @@
     a.click();
   }
 
-  // ================= 4. UPLOAD XLS (ANTI-DUPLIKAT + KOREKSI KOLOM SUB-INV) & PDF =================
+  // ================= 5. UPLOAD GRN (.XLS), PDF, KARDEX (.XLS), ONHAND (.XLSX) =================
   function addLog(msg, color = '#38bdf8') {
     const box = document.getElementById('uploadLog');
     const time = new Date().toLocaleTimeString('id-ID');
@@ -1149,7 +1525,7 @@
 
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
-      addLog(`Membaca file (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
+      addLog(`Membaca GRN (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
 
       try {
         const buf = await file.arrayBuffer();
@@ -1239,7 +1615,6 @@
               }
             }
 
-            // Koreksi pergeseran 1 kolom akibat sel GL Code + GL Amount bergabung pada baris data HTML Oracle
             let subInvVal = getVal(idxSubInv);
             let createdByVal = getVal(idxCreatedBy);
 
@@ -1401,7 +1776,7 @@
           if (error) throw error;
         }
 
-        addLog(`[OK] ${file.name}: ${payload.length} baris berhasil disimpan / diperbarui.`, '#34d399');
+        addLog(`[OK] ${file.name}: ${payload.length} baris GRN tersimpan.`, '#34d399');
       } catch (err) {
         addLog(`[GAGAL] ${file.name}: ${err.message}`, '#f87171');
       }
@@ -1409,6 +1784,195 @@
 
     btn.disabled = false;
     input.value = '';
+  }
+
+  async function prosesUploadKardex() {
+    const input = document.getElementById('kardexFiles');
+    const files = Array.from(input.files);
+    if (!files.length) return alert('Pilih minimal 1 file Kardex (.xls)!');
+
+    const btn = document.getElementById('btnUploadKardex');
+    btn.disabled = true;
+    const norm = (val) => String(val ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+    for (let fIdx = 0; fIdx < files.length; fIdx++) {
+      const file = files[fIdx];
+      addLog(`Membaca Kardex (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
+
+      try {
+        const buf = await file.arrayBuffer();
+        const rawText = new TextDecoder('utf-8').decode(buf);
+        const isHtml = /<html|<table/i.test(rawText.slice(0, 1500));
+        const recordsMap = new Map();
+        const occMap = new Map();
+
+        let rowsMatrix = [];
+        if (isHtml) {
+          const doc = new DOMParser().parseFromString(rawText, 'text/html');
+          const tbl = doc.querySelector('table');
+          if (!tbl) throw new Error('Tabel Kardex tidak ditemukan');
+          rowsMatrix = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+            Array.from(tr.querySelectorAll('th, td')).map(c => norm(c.textContent))
+          );
+        } else {
+          const wb = XLSX.read(buf, { type: 'array' });
+          rowsMatrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }).map(r => r.map(norm));
+        }
+
+        const headerIdx = rowsMatrix.findIndex(r =>
+          r.some(c => c.toLowerCase() === 'item') &&
+          r.some(c => c.toLowerCase().includes('transaction type'))
+        );
+        if (headerIdx === -1) throw new Error('Header Kardex tidak dikenali');
+
+        const headers = rowsMatrix[headerIdx].map(h => h.toLowerCase());
+        const findCol = (kws) => headers.findIndex(h => kws.some(k => h === k || h.includes(k)));
+
+        const iOrg = findCol(['organization code']);
+        const iSub = findCol(['sub inventory code']);
+        const iItem = findCol(['item']);
+        const iDesc = findCol(['description']);
+        const iLoc = findCol(['item locator']);
+        const iTxType = findCol(['transaction type name']);
+        const iSrcType = findCol(['source type']);
+        const iSrc = findCol(['source']);
+        const iVen = findCol(['vendor']);
+        const iDate = findCol(['transaction date']);
+        const iUom = findCol(['transaction uom']);
+        const iQty = findCol(['transaction quantity']);
+        const iRec = findCol(['reciept number', 'receipt number']);
+        const iTrSub = findCol(['transfer subinventory']);
+        const iTrLoc = findCol(['transfer locator']);
+        const iProj = findCol(['project no']);
+        const iBy = findCol(['created by']);
+
+        for (let i = headerIdx + 1; i < rowsMatrix.length; i++) {
+          const r = rowsMatrix[i];
+          const item = iItem > -1 ? r[iItem] : '';
+          const txType = iTxType > -1 ? r[iTxType] : '';
+          if (!item || !txType) continue;
+
+          const txDate = iDate > -1 ? r[iDate] : '';
+          const txQty = iQty > -1 ? cleanNum(r[iQty]) : 0;
+          const loc = iLoc > -1 ? r[iLoc] : '';
+          const trLoc = iTrLoc > -1 ? r[iTrLoc] : '';
+          const src = iSrc > -1 ? r[iSrc] : '';
+          const recNo = iRec > -1 ? r[iRec] : '';
+
+          const baseKey = `${item}|${txType}|${txDate}|${txQty}|${loc}|${trLoc}|${src}|${recNo}`;
+          const cnt = (occMap.get(baseKey) || 0) + 1;
+          occMap.set(baseKey, cnt);
+          const hash = `${baseKey}|${cnt}`;
+
+          recordsMap.set(hash, {
+            kardex_hash: hash,
+            org_code: iOrg > -1 ? r[iOrg] : '',
+            sub_inv: iSub > -1 ? r[iSub] : '',
+            item_code: item,
+            item_desc: iDesc > -1 ? r[iDesc] : '',
+            item_locator: loc,
+            tx_type: txType,
+            source_type: iSrcType > -1 ? r[iSrcType] : '',
+            source_no: src,
+            vendor_name: iVen > -1 ? r[iVen] : '',
+            tx_date: txDate,
+            tx_uom: iUom > -1 ? r[iUom] : '',
+            tx_qty: txQty,
+            receipt_no: recNo,
+            transfer_subinv: iTrSub > -1 ? r[iTrSub] : '',
+            transfer_locator: trLoc,
+            project_no: iProj > -1 ? r[iProj] : '',
+            created_by: iBy > -1 ? r[iBy] : ''
+          });
+        }
+
+        const payload = Array.from(recordsMap.values());
+        for (let c = 0; c < payload.length; c += 250) {
+          const { error } = await sb.from('kardex_ledger').upsert(payload.slice(c, c + 250), { onConflict: 'kardex_hash' });
+          if (error) throw error;
+        }
+        addLog(`[OK] Kardex ${file.name}: ${payload.length} mutasi tersimpan.`, '#34d399');
+      } catch (err) {
+        addLog(`[GAGAL] Kardex ${file.name}: ${err.message}`, '#f87171');
+      }
+    }
+
+    btn.disabled = false;
+    input.value = '';
+  }
+
+  async function prosesUploadOnhand() {
+    const input = document.getElementById('onhandFiles');
+    const file = input.files[0];
+    if (!file) return alert('Pilih file Onhand (.xlsx) terlebih dahulu!');
+
+    const btn = document.getElementById('btnUploadOnhand');
+    btn.disabled = true;
+    const norm = (val) => String(val ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+    try {
+      addLog(`Membaca snapshot Onhand: ${file.name}...`, '#fbbf24');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+
+      const headerIdx = rows.findIndex(r =>
+        r.some(c => norm(c).toLowerCase() === 'item') &&
+        r.some(c => norm(c).toLowerCase().includes('on hand qty'))
+      );
+      if (headerIdx === -1) throw new Error('Header file Onhand tidak dikenali');
+
+      const headers = rows[headerIdx].map(h => norm(h).toLowerCase());
+      const findCol = (kws) => headers.findIndex(h => kws.some(k => h === k || h.includes(k)));
+
+      const iOrg = findCol(['organization']);
+      const iSub = findCol(['subinventory']);
+      const iItem = findCol(['item']);
+      const iDesc = findCol(['description']);
+      const iUom = findCol(['uom']);
+      const iQty = findCol(['on hand qty']);
+      const iRate = findCol(['item rate']);
+      const iLoc = findCol(['locator']);
+      const iProj = findCol(['project']);
+      const iTask = findCol(['task no']);
+
+      const payload = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const item = iItem > -1 ? norm(r[iItem]) : '';
+        if (!item) continue;
+        payload.push({
+          org_code: iOrg > -1 ? norm(r[iOrg]) : '',
+          sub_inv: iSub > -1 ? norm(r[iSub]) : '',
+          item_code: item,
+          item_desc: iDesc > -1 ? norm(r[iDesc]) : '',
+          uom: iUom > -1 ? norm(r[iUom]) : '',
+          onhand_qty: iQty > -1 ? cleanNum(r[iQty]) : 0,
+          item_rate: iRate > -1 ? cleanNum(r[iRate]) : 0,
+          locator: iLoc > -1 ? norm(r[iLoc]) : '',
+          project_no: iProj > -1 ? norm(r[iProj]) : '',
+          task_no: iTask > -1 ? norm(r[iTask]) : ''
+        });
+      }
+
+      if (!payload.length) throw new Error('Tidak ada baris stok pada file Onhand');
+
+      // Ganti snapshot lama dengan posisi Onhand terbaru
+      const { error: delErr } = await sb.from('item_onhand').delete().neq('id', 0);
+      if (delErr) throw delErr;
+
+      for (let c = 0; c < payload.length; c += 300) {
+        const { error } = await sb.from('item_onhand').insert(payload.slice(c, c + 300));
+        if (error) throw error;
+      }
+
+      addLog(`[OK] Snapshot Onhand diperbarui (${payload.length} baris posisi stok aktif).`, '#34d399');
+    } catch (err) {
+      addLog(`[GAGAL] Onhand: ${err.message}`, '#f87171');
+    } finally {
+      btn.disabled = false;
+      input.value = '';
+    }
   }
 
   async function prosesUploadPdf() {
@@ -1477,7 +2041,7 @@
     loadUsersList();
   }
 
-  // ================= 5. SCANNER & LABEL QR =================
+  // ================= 6. SCANNER & LABEL QR =================
   function openQrScanner() {
     document.getElementById('scannerModal').classList.add('open');
     html5QrScanner = new Html5Qrcode('qrReader');
