@@ -295,7 +295,7 @@
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
     <h1 class="auth-title">TRACKING RECEIPT</h1>
-    <p class="auth-sub">GRIN Lookup</p>
+    <p class="auth-sub">Mini-WMS, GRN &amp; Rack Map — TIN Cilegon</p>
 
     <div id="loginRegisterBox">
       <div class="auth-tabs">
@@ -335,7 +335,7 @@
   <header class="navbar">
     <div class="navbar-inner">
       <div>
-        <div class="brand-title">TRACKING RECEIPT</div>
+        <div class="brand-title">📦 TRACKING RECEIPT</div>
         <div class="brand-sub" id="topUserInfo">Warehouse TIN Cilegon</div>
       </div>
       <div class="nav-actions">
@@ -559,12 +559,12 @@
         </div>
 
         <div class="card">
-          <h3 style="margin:0 0 8px;">3. Upload Kardex (.xls)</h3>
-          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Riwayat mutasi PO Receipt &amp; Subinventory Transfer ke rak fisik.</p>
+          <h3 style="margin:0 0 8px;">3. Upload Kardex / Mat. Trans</h3>
+          <p style="font-size:11.5px; color:#64748b; margin:0 0 10px;">Mendukung file Kardex maupun Material Transaction (.xls / .xlsx).</p>
           <div class="file-drop">
             <input type="file" id="kardexFiles" accept=".xls,.xlsx,.html" multiple />
           </div>
-          <button type="button" class="btn btn-warning btn-full" id="btnUploadKardex" onclick="prosesUploadKardex()">Upload Kardex (.xls)</button>
+          <button type="button" class="btn btn-warning btn-full" id="btnUploadKardex" onclick="prosesUploadKardex()">Upload Kardex / Mutasi</button>
         </div>
 
         <div class="card">
@@ -814,7 +814,12 @@
 
   function parseOracleDateToIso(str) {
     if (!str) return null;
-    const m = String(str).trim().toUpperCase().match(/^(\d{1,2})-([A-Z]{3})-(\d{2,4})$/);
+    const clean = String(str).trim();
+    // Format YYYY-MM-DD (dari Material Transaction)
+    const isoMatch = clean.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    // Format DD-MON-YY (dari Oracle HTML / Kardex / GRN)
+    const m = clean.toUpperCase().match(/^(\d{1,2})-([A-Z]{3})-(\d{2,4})$/);
     if (!m) return null;
     const dd = m[1].padStart(2, '0');
     const mm = MONTH_MAP[m[2]];
@@ -1102,7 +1107,6 @@
     zonesGrid.innerHTML = '<div style="padding:16px; color:#64748b;">Memuat denah rak & riwayat Kardex...</div>';
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data...</td></tr>';
 
-    // 1. Ambil seluruh data Onhand
     let ohList = [];
     let from = 0;
     while (true) {
@@ -1118,7 +1122,6 @@
     }
     allOnhandRows = ohList;
 
-    // 2. Ambil riwayat Kardex (PO Receipt & Transfer)
     let kdList = [];
     from = 0;
     while (true) {
@@ -1134,7 +1137,6 @@
     }
     allKardexRows = kdList;
 
-    // 3. Bangun indeks jejak PO/GRIN per (Item + Project) dari Kardex
     poTraceByItemMap = new Map();
     const sortedKd = [...allKardexRows].sort((a, b) => {
       const da = parseOracleDateToIso(a.tx_date) || '0000-00-00';
@@ -1189,7 +1191,6 @@
     const q = document.getElementById('mapSearchInput').value.trim().toLowerCase();
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
-    // Kelompokkan semua rak yang ada di Onhand ke dalam Zona Gudang
     const rackStats = new Map();
     const matchedPrefixes = new Set();
 
@@ -1252,7 +1253,6 @@
       }).join('');
     }
 
-    // Filter tabel detail Onhand di bawah denah
     filteredMapRows = allOnhandRows.filter(r => {
       if (selectedRackPrefix && getRackPrefix(r.locator) !== selectedRackPrefix) return false;
       if (tokens.length) {
@@ -1499,7 +1499,7 @@
     a.click();
   }
 
-  // ================= 5. UPLOAD GRN (.XLS), PDF, KARDEX (.XLS), ONHAND (.XLSX) =================
+  // ================= 5. UPLOAD GRN (.XLS), PDF, KARDEX/MT (.XLS/.XLSX), ONHAND (.XLSX) =================
   function addLog(msg, color = '#38bdf8') {
     const box = document.getElementById('uploadLog');
     const time = new Date().toLocaleTimeString('id-ID');
@@ -1789,7 +1789,7 @@
   async function prosesUploadKardex() {
     const input = document.getElementById('kardexFiles');
     const files = Array.from(input.files);
-    if (!files.length) return alert('Pilih minimal 1 file Kardex (.xls)!');
+    if (!files.length) return alert('Pilih minimal 1 file Kardex / Material Transaction!');
 
     const btn = document.getElementById('btnUploadKardex');
     btn.disabled = true;
@@ -1797,7 +1797,7 @@
 
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
-      addLog(`Membaca Kardex (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
+      addLog(`Membaca Mutasi (${fIdx + 1}/${files.length}): ${file.name}...`, '#fbbf24');
 
       try {
         const buf = await file.arrayBuffer();
@@ -1809,9 +1809,10 @@
         let rowsMatrix = [];
         if (isHtml) {
           const doc = new DOMParser().parseFromString(rawText, 'text/html');
-          const tbl = doc.querySelector('table');
-          if (!tbl) throw new Error('Tabel Kardex tidak ditemukan');
-          rowsMatrix = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+          const tables = Array.from(doc.querySelectorAll('table'));
+          let targetTbl = tables.find(t => /transaction type/i.test(t.textContent)) || tables[0];
+          if (!targetTbl) throw new Error('Tabel mutasi tidak ditemukan');
+          rowsMatrix = Array.from(targetTbl.querySelectorAll('tr')).map(tr =>
             Array.from(tr.querySelectorAll('th, td')).map(c => norm(c.textContent))
           );
         } else {
@@ -1823,27 +1824,38 @@
           r.some(c => c.toLowerCase() === 'item') &&
           r.some(c => c.toLowerCase().includes('transaction type'))
         );
-        if (headerIdx === -1) throw new Error('Header Kardex tidak dikenali');
+        if (headerIdx === -1) throw new Error('Header Kardex / Material Transaction tidak dikenali');
 
-        const headers = rowsMatrix[headerIdx].map(h => h.toLowerCase());
-        const findCol = (kws) => headers.findIndex(h => kws.some(k => h === k || h.includes(k)));
+        // Ambil kemunculan pertama tiap nama kolom (menghindari duplikat .1 / .2 pada Material Transaction)
+        const headers = rowsMatrix[headerIdx].map(h => h.toLowerCase().replace(/\.\d+$/, '').trim());
+        const findCol = (kws) => {
+          for (const k of kws) {
+            const exact = headers.findIndex(h => h === k);
+            if (exact > -1) return exact;
+          }
+          for (const k of kws) {
+            const partial = headers.findIndex(h => h.includes(k));
+            if (partial > -1) return partial;
+          }
+          return -1;
+        };
 
-        const iOrg = findCol(['organization code']);
-        const iSub = findCol(['sub inventory code']);
+        const iOrg = findCol(['organization code', 'organization']);
+        const iSub = findCol(['sub inventory code', 'subinventory']);
         const iItem = findCol(['item']);
         const iDesc = findCol(['description']);
-        const iLoc = findCol(['item locator']);
-        const iTxType = findCol(['transaction type name']);
+        const iLoc = findCol(['item locator', 'locator']);
+        const iTxType = findCol(['transaction type name', 'transaction type']);
         const iSrcType = findCol(['source type']);
         const iSrc = findCol(['source']);
-        const iVen = findCol(['vendor']);
+        const iVen = findCol(['vendor', 'supplier']);
         const iDate = findCol(['transaction date']);
         const iUom = findCol(['transaction uom']);
         const iQty = findCol(['transaction quantity']);
         const iRec = findCol(['reciept number', 'receipt number']);
         const iTrSub = findCol(['transfer subinventory']);
         const iTrLoc = findCol(['transfer locator']);
-        const iProj = findCol(['project no']);
+        const iProj = findCol(['project no', 'project number']);
         const iBy = findCol(['created by']);
 
         for (let i = headerIdx + 1; i < rowsMatrix.length; i++) {
@@ -1851,6 +1863,7 @@
           const item = iItem > -1 ? r[iItem] : '';
           const txType = iTxType > -1 ? r[iTxType] : '';
           if (!item || !txType) continue;
+          if (item.toLowerCase() === 'item') continue;
 
           const txDate = iDate > -1 ? r[iDate] : '';
           const txQty = iQty > -1 ? cleanNum(r[iQty]) : 0;
@@ -1887,13 +1900,18 @@
         }
 
         const payload = Array.from(recordsMap.values());
+        if (!payload.length) {
+          addLog(`[PERINGATAN] ${file.name}: Tidak ada baris transaksi yang terbaca.`, '#fbbf24');
+          continue;
+        }
+
         for (let c = 0; c < payload.length; c += 250) {
           const { error } = await sb.from('kardex_ledger').upsert(payload.slice(c, c + 250), { onConflict: 'kardex_hash' });
           if (error) throw error;
         }
-        addLog(`[OK] Kardex ${file.name}: ${payload.length} mutasi tersimpan.`, '#34d399');
+        addLog(`[OK] ${file.name}: ${payload.length} mutasi tersimpan.`, '#34d399');
       } catch (err) {
-        addLog(`[GAGAL] Kardex ${file.name}: ${err.message}`, '#f87171');
+        addLog(`[GAGAL] ${file.name}: ${err.message}`, '#f87171');
       }
     }
 
@@ -1957,7 +1975,6 @@
 
       if (!payload.length) throw new Error('Tidak ada baris stok pada file Onhand');
 
-      // Ganti snapshot lama dengan posisi Onhand terbaru
       const { error: delErr } = await sb.from('item_onhand').delete().neq('id', 0);
       if (delErr) throw delErr;
 
