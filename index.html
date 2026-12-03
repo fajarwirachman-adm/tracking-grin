@@ -1178,13 +1178,17 @@
   }
 
   function clearMapFilter() {
-    selectedRackPrefix = '';
+    selectedRackPrefixes.clear();
     document.getElementById('mapSearchInput').value = '';
     filterWarehouseMap();
   }
 
   function selectRackTile(prefix) {
-    selectedRackPrefix = (selectedRackPrefix === prefix) ? '' : prefix;
+    if (selectedRackPrefixes.has(prefix)) {
+      selectedRackPrefixes.delete(prefix);
+    } else {
+      selectedRackPrefixes.add(prefix);
+    }
     filterWarehouseMap();
   }
 
@@ -1194,6 +1198,129 @@
 
     const rackStats = new Map();
     const matchedPrefixes = new Set();
+
+    allOnhandRows.forEach(r => {
+      const prefix = getRackPrefix(r.locator);
+      if (!rackStats.has(prefix)) rackStats.set(prefix, { prefix, itemCount: 0, totalQty: 0 });
+      const st = rackStats.get(prefix);
+      st.itemCount += 1;
+      st.totalQty += Number(r.onhand_qty) || 0;
+
+      if (tokens.length) {
+        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
+        if (tokens.every(t => hay.includes(t))) {
+          matchedPrefixes.add(prefix);
+        }
+      }
+    });
+
+    const zonesDef = [
+      { id: 'INCOMING', title: '🟡 ZONA INCOMING (Menunggu Putaway)', match: (p) => p.startsWith('S2.000') || p.startsWith('SM.000'), isInc: true },
+      { id: 'P2', title: '🔵 ZONA RAK P2 (Bought-Out / General)', match: (p) => p.startsWith('P2.') },
+      { id: 'M2', title: '🔵 ZONA RAK M2 (Mechanical / Valve)', match: (p) => p.startsWith('M2.') },
+      { id: 'PR', title: '🔵 ZONA RAK PR (Raw Material / Fasteners)', match: (p) => p.startsWith('PR.') },
+      { id: 'R2R', title: '🔵 ZONA RAK R2R (Round Bar / Pipe)', match: (p) => p.startsWith('R2R') },
+      { id: 'FLOOR', title: '📦 AREA FLOOR / STAGING / REJECT (F2, FL, CB, ES, WP)', match: (p) => !p.startsWith('S2.000') && !p.startsWith('SM.000') && !p.startsWith('P2.') && !p.startsWith('M2.') && !p.startsWith('PR.') && !p.startsWith('R2R') }
+    ];
+
+    const zonesGrid = document.getElementById('warehouseZonesGrid');
+    if (!allOnhandRows.length) {
+      zonesGrid.innerHTML = '<div style="padding:14px; color:#b45309;">Belum ada data Onhand. Silakan upload file <strong>onhand_*.xlsx</strong> di tab Admin.</div>';
+    } else {
+      zonesGrid.innerHTML = zonesDef.map(z => {
+        const racks = Array.from(rackStats.values())
+          .filter(st => z.match(st.prefix))
+          .sort((a, b) => a.prefix.localeCompare(b.prefix, undefined, { numeric: true }));
+
+        if (!racks.length) return '';
+
+        const tilesHtml = racks.map(st => {
+          const isMatch = matchedPrefixes.has(st.prefix);
+          const isSelected = selectedRackPrefixes.has(st.prefix);
+          let cls = 'rack-tile ' + (z.isInc ? 'is-incoming' : 'has-stock');
+          if (isMatch) cls += ' highlight-match';
+          if (isSelected) cls += ' active-rack';
+          return `<div class="${cls}" onclick="selectRackTile('${st.prefix}')" title="${st.itemCount} item (${st.totalQty} qty)">
+            <span>${st.prefix}</span>
+            <span style="opacity:0.75; font-size:10px;">(${st.itemCount})</span>
+          </div>`;
+        }).join('');
+
+        return `
+          <div class="zone-box ${z.isInc ? 'incoming-zone' : ''}">
+            <div class="zone-title">
+              <span>${z.title}</span>
+              <span style="font-size:11px; color:#64748b;">${racks.length} blok</span>
+            </div>
+            <div class="rack-cells">${tilesHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Filter tabel berdasarkan multi-select rak + kata kunci pencarian
+    filteredMapRows = allOnhandRows.filter(r => {
+      if (selectedRackPrefixes.size > 0 && !selectedRackPrefixes.has(getRackPrefix(r.locator))) {
+        return false;
+      }
+      if (tokens.length) {
+        const hay = `${r.item_code || ''} ${r.item_desc || ''} ${r.locator || ''} ${r.sub_inv || ''} ${r.project_no || ''}`.toLowerCase();
+        if (!tokens.every(t => hay.includes(t))) return false;
+      }
+      return true;
+    });
+
+    const titleEl = document.getElementById('mapSelectionTitle');
+    const countEl = document.getElementById('mapSelectionCount');
+    const selectedArr = Array.from(selectedRackPrefixes);
+
+    if (selectedArr.length > 0) {
+      titleEl.textContent = `Isi Rak Terpilih (${selectedArr.length}): ${selectedArr.join(', ')}`;
+    } else if (tokens.length) {
+      titleEl.textContent = `Hasil Pencarian Lokasi "${q}"`;
+    } else {
+      titleEl.textContent = 'Semua Stok Onhand & Jejak Asal PO';
+    }
+    countEl.textContent = `(${filteredMapRows.length} baris stok)`;
+
+    const tbody = document.getElementById('mapItemsTableBody');
+    if (!filteredMapRows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Tidak ada item pada filter/rak ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filteredMapRows.slice(0, 500).map(r => {
+      const isInc = /^(S2\.000|SM\.000)/i.test(String(r.locator || ''));
+      const locHtml = `<span class="${isInc ? 'loc-badge-inc' : 'loc-badge'}">${r.locator || '-'}</span>`;
+
+      const itemKey = String(r.item_code || '').trim();
+      const projKey = String(r.project_no || '').trim();
+      const traces = poTraceByItemMap.get(`${itemKey}||${projKey}`) || poTraceByItemMap.get(itemKey) || [];
+
+      const traceHtml = traces.length
+        ? traces.slice(0, 3).map(t =>
+            `<div class="po-chip" title="Vendor: ${t.vendor} | Tgl: ${t.date}">PO ${t.po_no} • GRIN ${t.receipt_no} (${t.qty})</div>`
+          ).join('')
+        : `<span style="color:#94a3b8; font-size:11.5px;">Belum ada di Kardex</span>`;
+
+      return `
+        <tr>
+          <td>${locHtml}</td>
+          <td style="white-space:nowrap; font-size:12px;">${r.sub_inv || '-'}</td>
+          <td>
+            <div class="item-main">${r.item_code || '-'}</div>
+            <div class="item-sub">${r.item_desc || '-'}</div>
+          </td>
+          <td style="white-space:nowrap;"><strong>${r.onhand_qty ?? 0}</strong> <span style="color:#64748b; font-size:11.5px;">${r.uom || ''}</span></td>
+          <td style="font-size:11.5px; color:#334155;">
+            <div>${r.project_no || '-'}</div>
+            <div style="color:#64748b;">${r.task_no || ''}</div>
+          </td>
+          <td>${traceHtml}</td>
+        </tr>
+      `;
+    }).join('');
+  }
 
     allOnhandRows.forEach(r => {
       const prefix = getRackPrefix(r.locator);
