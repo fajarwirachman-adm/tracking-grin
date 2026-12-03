@@ -1811,10 +1811,23 @@
         if (isHtml) {
           const doc = new DOMParser().parseFromString(rawText, 'text/html');
           const tables = Array.from(doc.querySelectorAll('table'));
-          let targetTbl = tables.find(t => /transaction type/i.test(t.textContent)) || tables[0];
+          let targetTbl = null;
+
+          for (const tbl of tables) {
+            const directRows = Array.from(tbl.querySelectorAll(':scope > tbody > tr, :scope > tr'));
+            const hasHeader = directRows.some(tr => {
+              const cells = Array.from(tr.querySelectorAll(':scope > th, :scope > td')).map(c => norm(c.textContent).toLowerCase());
+              return cells.includes('item') && cells.some(c => c.includes('transaction type'));
+            });
+            if (hasHeader) {
+              targetTbl = tbl;
+              break;
+            }
+          }
+
           if (!targetTbl) throw new Error('Tabel mutasi tidak ditemukan');
-          rowsMatrix = Array.from(targetTbl.querySelectorAll('tr')).map(tr =>
-            Array.from(tr.querySelectorAll('th, td')).map(c => norm(c.textContent))
+          rowsMatrix = Array.from(targetTbl.querySelectorAll(':scope > tbody > tr, :scope > tr')).map(tr =>
+            Array.from(tr.querySelectorAll(':scope > th, :scope > td')).map(c => norm(c.textContent))
           );
         } else {
           const wb = XLSX.read(buf, { type: 'array' });
