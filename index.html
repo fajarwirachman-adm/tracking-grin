@@ -6,8 +6,7 @@
   <title>TRACKING RECEIPT</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --primary: #0f172a;
@@ -275,20 +274,34 @@
       padding: 2px 6px; border-radius: 4px; margin-left: 4px;
     }
 
-    /* QR PRINT SHEET */
-    .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-    .qr-label-card {
-      border: 1.5px solid #0f172a; border-radius: 8px; padding: 10px; display: flex;
-      align-items: center; gap: 10px; background: #fff; page-break-inside: avoid;
+    /* OCR PARTCODE SCANNER */
+    .ocr-camera-wrap {
+      position: relative; width: 100%; border-radius: 12px; overflow: hidden;
+      background: #0f172a; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center;
     }
-    .qr-label-code { font-weight: 800; font-size: 13px; }
-    .qr-label-desc { font-size: 10px; color: #334155; margin-top: 2px; }
-    .qr-label-loc { font-size: 10px; font-weight: 700; color: #2563eb; margin-top: 3px; }
-
-    @media print {
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      #printArea { position: fixed; left: 0; top: 0; width: 100%; }
+    .ocr-camera-wrap video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .ocr-viewfinder {
+      position: absolute; top: 39%; left: 6%; width: 88%; height: 22%;
+      border: 2.5px solid #10b981; border-radius: 8px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62);
+      pointer-events: none;
+    }
+    .ocr-guide-label {
+      position: absolute; top: 27%; left: 0; right: 0; text-align: center;
+      color: #f8fafc; font-size: 11.5px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+      pointer-events: none;
+    }
+    .ocr-edit-row {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .ocr-edit-row input {
+      flex: 1; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px;
+      font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    }
+    .ocr-edit-row input:focus {
+      outline: none; border-color: var(--accent);
     }
   </style>
 </head>
@@ -344,8 +357,7 @@
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost active-nav" id="btnNavSearch" onclick="switchMainTab('search')">🔍 GRIN Lookup</button>
         <button type="button" class="btn btn-ghost" id="btnNavMap" onclick="switchMainTab('map')">Onhand</button>
-        <button type="button" class="btn btn-success" onclick="openQrScanner()">📷 Scan QR</button>
-        <button type="button" class="btn btn-warning" onclick="openQrGenerator()">🏷️ Label QR</button>
+        <button type="button" class="btn btn-success" onclick="openPartcodeScanner()">📷 Scan Partcode</button>
         <!-- MENU KHUSUS ADMIN -->
         <button type="button" class="btn btn-ghost" id="btnNavAudit" style="display:none;" onclick="switchMainTab('audit')">📄 Audit PDF</button>
         <button type="button" class="btn btn-ghost" id="btnNavAdmin" style="display:none;" onclick="switchMainTab('admin')">👑 Admin</button>
@@ -359,10 +371,11 @@
     <div id="viewSearch">
       <div id="searchHero" class="search-hero">
         <h2>Tracking Receipt</h2>
-        <p>Ketik kata kunci  (contoh: </strong>)GRIN No, Partcode, PO, atau Vendor Name</p>
+        <p>Ketik kata kunci (contoh: GRIN No, Partcode, PO, atau Vendor Name) atau scan langsung label Partcode</p>
 
         <div class="search-bar-wrap">
-          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PZA071, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <input type="text" id="qUniversal" placeholder="Contoh: flange cl300, PXXOT10394, PO No, atau GRIN No..." onkeyup="if(event.key==='Enter') searchGrn()" autofocus />
+          <button type="button" class="btn btn-success" onclick="openPartcodeScanner()" title="Scan tulisan Partcode pakai kamera">📷 Scan</button>
           <button type="button" class="btn btn-primary" onclick="searchGrn()">Cari</button>
           <button type="button" class="btn btn-outline" id="btnClear" style="display:none;" onclick="resetSearch()">Bersihkan</button>
         </div>
@@ -642,36 +655,37 @@
   </div>
 </div>
 
-<!-- ==================== MODAL SCANNER QR ==================== -->
-<div id="scannerModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:440px;">
+<!-- ==================== MODAL SCANNER PARTCODE (OCR) ==================== -->
+<div id="scannerModal" class="modal-backdrop" onclick="if(event.target===this) closePartcodeScanner()">
+  <div class="modal-box" style="max-width:450px;">
     <div class="modal-head">
-      <h3>📷 Scan QR Label Bin Box</h3>
-      <button type="button" class="btn btn-outline" onclick="closeQrScanner()">Tutup</button>
+      <h3>📷 Scan Tulisan Partcode</h3>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-warning" id="btnTorch" style="display:none;" onclick="toggleCameraTorch()">🔦 Flash</button>
+        <button type="button" class="btn btn-outline" onclick="closePartcodeScanner()">Tutup</button>
+      </div>
     </div>
-    <div id="qrReader" style="width:100%;"></div>
-    <p style="font-size:12px; color:#64748b; text-align:center; margin:10px 0 0;">Arahkan kamera HP ke QR Code pada rak / bin box.</p>
-  </div>
-</div>
 
-<!-- ==================== MODAL GENERATOR LABEL QR ==================== -->
-<div id="qrGenModal" class="modal-backdrop">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>🏷️ Generator Cetak Label QR</h3>
-      <button type="button" class="btn btn-outline" onclick="closeQrGenerator()">Tutup</button>
+    <div class="ocr-camera-wrap">
+      <video id="ocrVideo" autoplay playsinline></video>
+      <div class="ocr-guide-label">Sejajarkan tulisan Partcode di kotak hijau</div>
+      <div class="ocr-viewfinder"></div>
     </div>
-    <div class="form-group">
-      <label>Daftar Partcode / Item Code (pisahkan dengan baris baru atau koma)</label>
-      <textarea id="qrInputCodes" rows="3" placeholder="Contoh:&#10;PZA071QB01&#10;PXXMH10138"></textarea>
+
+    <button type="button" class="btn btn-success btn-full" id="btnCaptureOcr" style="margin-top:12px; padding:12px; font-size:14px;" onclick="captureAndReadPartcode()" disabled>
+      Menyiapkan Kamera &amp; OCR...
+    </button>
+
+    <p id="ocrStatus" style="font-size:12px; color:#64748b; text-align:center; margin:8px 0 0;">
+      Arahkan kotak hijau tepat ke kode barang (contoh: PXXOT10394) lalu tekan tombol baca.
+    </p>
+
+    <div class="ocr-edit-row">
+      <input type="text" id="ocrResultInput" placeholder="Hasil baca / edit manual..." onkeyup="if(event.key==='Enter') submitScannedPartcode()" />
+      <button type="button" class="btn btn-primary" onclick="submitScannedPartcode()">Cari</button>
     </div>
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <button type="button" class="btn btn-primary" onclick="generateQrLabels()">Buat Preview QR</button>
-      <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Cetak / PDF</button>
-    </div>
-    <div id="printArea">
-      <div id="qrPreviewGrid" class="qr-grid"></div>
-    </div>
+
+    <canvas id="ocrCropCanvas" style="display:none;"></canvas>
   </div>
 </div>
 
@@ -682,7 +696,6 @@
 
   let authMode = 'login';
   let currentProfile = null;
-  let html5QrScanner = null;
   let lastSearchRows = [];
   let missingGrinList = [];
   let rawAuditGrinMap = new Map();
@@ -694,6 +707,11 @@
   let poTraceByItemMap = new Map();
   let selectedRackPrefixes = new Set();
   let filteredMapRows = [];
+
+  // State untuk OCR Partcode Scanner
+  let ocrVideoStream = null;
+  let ocrWorker = null;
+  let torchEnabled = false;
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
@@ -2090,63 +2108,208 @@
     loadUsersList();
   }
 
-  // ================= 6. SCANNER & LABEL QR =================
-  function openQrScanner() {
+  // ================= 6. SCANNER PARTCODE (OCR TESSERACT.JS) =================
+  async function openPartcodeScanner() {
     document.getElementById('scannerModal').classList.add('open');
-    html5QrScanner = new Html5Qrcode('qrReader');
-    html5QrScanner.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 220, height: 220 } },
-      (decodedText) => {
-        closeQrScanner();
-        document.getElementById('qUniversal').value = decodedText.trim();
-        switchMainTab('search');
-        searchGrn();
-      },
-      () => {}
-    ).catch(err => alert('Kamera tidak dapat diakses: ' + err));
-  }
+    const btnCapture = document.getElementById('btnCaptureOcr');
+    const statusEl = document.getElementById('ocrStatus');
+    const inputEl = document.getElementById('ocrResultInput');
+    const videoEl = document.getElementById('ocrVideo');
 
-  function closeQrScanner() {
-    document.getElementById('scannerModal').classList.remove('open');
-    if (html5QrScanner) {
-      html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+    inputEl.value = '';
+    btnCapture.disabled = true;
+    btnCapture.textContent = 'Menyiapkan Kamera & OCR...';
+    statusEl.textContent = 'Mengaktifkan kamera belakang...';
+
+    try {
+      ocrVideoStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+      videoEl.srcObject = ocrVideoStream;
+
+      // Cek dukungan lampu flash / torch pada kamera HP
+      const track = ocrVideoStream.getVideoTracks()[0];
+      const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+      const btnTorch = document.getElementById('btnTorch');
+      if (capabilities.torch) {
+        btnTorch.style.display = 'inline-flex';
+      } else {
+        btnTorch.style.display = 'none';
+      }
+
+      if (!ocrWorker) {
+        statusEl.textContent = 'Memuat kamus karakter OCR (hanya sekali)...';
+        ocrWorker = await Tesseract.createWorker('eng');
+        await ocrWorker.setParameters({
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:'
+        });
+      }
+
+      btnCapture.disabled = false;
+      btnCapture.textContent = '📸 Baca Partcode';
+      statusEl.textContent = 'Arahkan kotak hijau tepat ke tulisan Partcode lalu tekan tombol baca.';
+    } catch (err) {
+      statusEl.textContent = 'Gagal mengakses kamera: ' + err.message;
+      btnCapture.textContent = 'Kamera Tidak Tersedia';
     }
   }
 
-  function openQrGenerator() { document.getElementById('qrGenModal').classList.add('open'); }
-  function closeQrGenerator() { document.getElementById('qrGenModal').classList.remove('open'); }
+  async function toggleCameraTorch() {
+    if (!ocrVideoStream) return;
+    const track = ocrVideoStream.getVideoTracks()[0];
+    if (!track) return;
+    torchEnabled = !torchEnabled;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+      document.getElementById('btnTorch').textContent = torchEnabled ? '🔦 Matikan' : '🔦 Flash';
+    } catch (e) {
+      torchEnabled = false;
+    }
+  }
 
-  async function generateQrLabels() {
-    const raw = document.getElementById('qrInputCodes').value;
-    const codes = raw.split(/[\n,]+/).map(c => c.trim()).filter(Boolean);
-    if (!codes.length) return alert('Masukkan minimal 1 Partcode!');
+  function closePartcodeScanner() {
+    document.getElementById('scannerModal').classList.remove('open');
+    torchEnabled = false;
+    document.getElementById('btnTorch').textContent = '🔦 Flash';
+    if (ocrVideoStream) {
+      ocrVideoStream.getTracks().forEach(t => t.stop());
+      ocrVideoStream = null;
+    }
+  }
 
-    const grid = document.getElementById('qrPreviewGrid');
-    grid.innerHTML = '<p style="font-size:12px;">Memuat data...</p>';
+  function extractWarehousePartcode(rawOcrText) {
+    // Buang kata "PARTCODE" dan tanda titik dua dari Inventory Tag / Counting Tag
+    let cleaned = rawOcrText.toUpperCase()
+      .replace(/PART\s*CODE/g, ' ')
+      .replace(/ITEM\s*DESC/g, ' ')
+      .replace(/[:;]+/g, ' ');
 
-    const { data } = await sb.from('grn_register').select('item_code, item_desc, sub_inv').in('item_code', codes);
-    const infoMap = new Map();
-    (data || []).forEach(d => { if (!infoMap.has(d.item_code)) infoMap.set(d.item_code, d); });
+    const tokens = cleaned.split(/\s+/).map(t => t.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
 
-    grid.innerHTML = '';
-    codes.forEach((code, idx) => {
-      const info = infoMap.get(code) || {};
-      const card = document.createElement('div');
-      card.className = 'qr-label-card';
-      card.innerHTML = `
-        <div id="qrCanvas_${idx}"></div>
-        <div>
-          <div class="qr-label-code">${code}</div>
-          <div class="qr-label-desc">${info.item_desc || 'Item Warehouse TIN'}</div>
-          <div class="qr-label-loc">Loc: ${info.sub_inv || 'WAREHOUSE'}</div>
-        </div>
-      `;
-      grid.appendChild(card);
-      new QRCode(document.getElementById(`qrCanvas_${idx}`), {
-        text: code, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.M
-      });
-    });
+    // Prioritas 1: Kode baku 10 karakter alfanumerik (contoh: PXXOT10394, HPE550F011)
+    const exactTen = tokens.find(t => t.length === 10 && /[A-Z]/.test(t) && /\d/.test(t));
+    if (exactTen) return exactTen;
+
+    // Prioritas 2: Token panjang 8-12 karakter yang mengandung huruf & angka
+    const nearTen = tokens.find(t => t.length >= 8 && t.length <= 12 && /[A-Z]/.test(t) && /\d/.test(t));
+    if (nearTen) return nearTen;
+
+    // Fallback: gabungkan token terpanjang
+    return tokens.sort((a, b) => b.length - a.length)[0] || '';
+  }
+
+  async function resolveExactDbPartcode(candidate) {
+    if (!candidate || candidate.length < 6) return candidate;
+    // Ganti O/0/I/1 menjadi wildcard '_' agar pencocokan database kebal tertukar huruf O dan angka 0
+    const wildcard = candidate.replace(/[O0I1]/g, '_');
+    const normStr = (s) => s.toUpperCase().replace(/O/g, '0').replace(/I/g, '1');
+    const targetNorm = normStr(candidate);
+
+    try {
+      const { data } = await sb
+        .from('grn_register')
+        .select('item_code')
+        .ilike('item_code', wildcard)
+        .limit(15);
+
+      if (data && data.length) {
+        const exactMatch = data.find(r => normStr(r.item_code || '') === targetNorm);
+        if (exactMatch) return exactMatch.item_code.trim();
+        return data[0].item_code.trim();
+      }
+    } catch (e) {}
+    return candidate;
+  }
+
+  async function captureAndReadPartcode() {
+    const videoEl = document.getElementById('ocrVideo');
+    const canvas = document.getElementById('ocrCropCanvas');
+    const statusEl = document.getElementById('ocrStatus');
+    const btnCapture = document.getElementById('btnCaptureOcr');
+    const inputEl = document.getElementById('ocrResultInput');
+
+    if (!videoEl.videoWidth || !ocrWorker) return;
+
+    btnCapture.disabled = true;
+    btnCapture.textContent = 'Membaca Tulisan...';
+    statusEl.textContent = 'Memproses gambar...';
+
+    // Potong area kotak hijau (88% lebar, 22% tinggi di tengah) dan upscale 2x untuk teks kecil
+    const sx = videoEl.videoWidth * 0.06;
+    const sy = videoEl.videoHeight * 0.39;
+    const sw = videoEl.videoWidth * 0.88;
+    const sh = videoEl.videoHeight * 0.22;
+
+    const scale = 2;
+    canvas.width = Math.round(sw * scale);
+    canvas.height = Math.round(sh * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    // Hitung rata-rata kecerahan untuk threshold hitam-putih adaptif
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    let sumGray = 0;
+    const grays = new Uint8Array(d.length / 4);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      grays[j] = g;
+      sumGray += g;
+    }
+    const avgGray = sumGray / grays.length;
+    const threshold = Math.max(85, Math.min(175, avgGray * 0.88));
+
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const bw = grays[j] > threshold ? 255 : 0;
+      d[i] = d[i + 1] = d[i + 2] = bw;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    try {
+      const { data: { text } } = await ocrWorker.recognize(canvas);
+      const rawCode = extractWarehousePartcode(text);
+
+      if (!rawCode) {
+        statusEl.textContent = 'Tulisan tidak terbaca. Dekatkan kamera ke label dan pastikan fokus.';
+        btnCapture.disabled = false;
+        btnCapture.textContent = '📸 Baca Ulang Partcode';
+        return;
+      }
+
+      statusEl.textContent = `Terbaca: ${rawCode} • Mencocokkan ke database...`;
+      const resolvedCode = await resolveExactDbPartcode(rawCode);
+      inputEl.value = resolvedCode;
+
+      // Jika sudah 10 karakter valid, langsung jalankan pencarian otomatis
+      if (resolvedCode.length === 10) {
+        closePartcodeScanner();
+        document.getElementById('qUniversal').value = resolvedCode;
+        switchMainTab('search');
+        searchGrn();
+      } else {
+        statusEl.textContent = `Terbaca "${resolvedCode}". Cek/koreksi jika kurang pas lalu tekan Cari.`;
+        btnCapture.disabled = false;
+        btnCapture.textContent = '📸 Baca Ulang Partcode';
+      }
+    } catch (err) {
+      statusEl.textContent = 'Error OCR: ' + err.message;
+      btnCapture.disabled = false;
+      btnCapture.textContent = '📸 Baca Ulang Partcode';
+    }
+  }
+
+  function submitScannedPartcode() {
+    const code = document.getElementById('ocrResultInput').value.trim().toUpperCase();
+    if (!code) return;
+    closePartcodeScanner();
+    document.getElementById('qUniversal').value = code;
+    switchMainTab('search');
+    searchGrn();
   }
 
   checkSession();
