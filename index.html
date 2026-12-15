@@ -289,12 +289,16 @@
       pointer-events: none;
     }
     .ocr-guide-label {
-      position: absolute; top: 18%; left: 0; right: 0; text-align: center;
-      color: #f8fafc; font-size: 11.5px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      position: absolute; top: 14%; left: 0; right: 0; text-align: center;
+      color: #f8fafc; font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
       pointer-events: none; padding: 0 10px;
     }
+    .ocr-res-badge {
+      position: absolute; bottom: 8px; right: 8px; background: rgba(15,23,42,0.78);
+      color: #94a3b8; font-size: 10px; padding: 2px 7px; border-radius: 5px; pointer-events: none;
+    }
     .zoom-bar {
-      display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px;
+      display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap;
     }
     .zoom-btn {
       padding: 5px 12px; border-radius: 999px; border: 1px solid #cbd5e1;
@@ -671,8 +675,9 @@
     <div class="modal-head">
       <h3>📷 Scan Tulisan Partcode</h3>
       <div style="display:flex; gap:6px;">
-        <button type="button" class="btn btn-warning" id="btnTorch" style="display:none;" onclick="toggleCameraTorch()">🔦 Flash</button>
-        <button type="button" class="btn btn-outline" onclick="closePartcodeScanner()">Tutup</button>
+        <button type="button" class="btn btn-outline" id="btnSwitchLens" style="display:none; padding:6px 10px;" onclick="switchScannerLens()">🔄 Lensa</button>
+        <button type="button" class="btn btn-warning" id="btnTorch" style="display:none; padding:6px 10px;" onclick="toggleCameraTorch()">🔦</button>
+        <button type="button" class="btn btn-outline" style="padding:6px 10px;" onclick="closePartcodeScanner()">Tutup</button>
       </div>
     </div>
 
@@ -680,18 +685,24 @@
       <video id="ocrVideo" autoplay playsinline></video>
       <div class="ocr-guide-label">Tahan HP jarak ±25 cm (jangan terlalu dekat) • Ketuk layar untuk fokus</div>
       <div class="ocr-viewfinder"></div>
+      <div class="ocr-res-badge" id="ocrResBadge">-</div>
     </div>
 
     <div class="zoom-bar">
       <span style="font-size:12px; color:#64748b; font-weight:600;">Zoom:</span>
       <button type="button" class="zoom-btn" id="zoomBtn1" onclick="setScannerZoom(1)">1x</button>
-      <button type="button" class="zoom-btn active" id="zoomBtn2" onclick="setScannerZoom(2)">2x (Disarankan)</button>
-      <button type="button" class="zoom-btn" id="zoomBtn3" onclick="setScannerZoom(3)">3x</button>
+      <button type="button" class="zoom-btn" id="zoomBtn2" onclick="setScannerZoom(2)">2x (Bin)</button>
+      <button type="button" class="zoom-btn active" id="zoomBtn3" onclick="setScannerZoom(3)">3x (Tag Kecil)</button>
     </div>
 
-    <button type="button" class="btn btn-success btn-full" id="btnCaptureOcr" style="margin-top:10px; padding:12px; font-size:14px;" onclick="captureAndReadPartcode()" disabled>
+    <button type="button" class="btn btn-success btn-full" id="btnCaptureOcr" style="margin-top:10px; padding:11px; font-size:14px;" onclick="captureAndReadPartcode()" disabled>
       Menyiapkan Kamera &amp; OCR...
     </button>
+
+    <button type="button" class="btn btn-primary btn-full" id="btnNativePhoto" style="margin-top:7px; padding:10px; font-size:13px;" onclick="document.getElementById('nativeCameraInput').click()" disabled>
+      📸 Kamera Bawaan HP (Auto-Macro / Tag Sangat Kecil)
+    </button>
+    <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhotoOcr(event)" />
 
     <p id="ocrStatus" style="font-size:12px; color:#64748b; text-align:center; margin:8px 0 0;">
       Posisikan kode barang di dalam kotak hijau lalu tekan tombol baca.
@@ -729,8 +740,10 @@
   let ocrVideoStream = null;
   let ocrWorker = null;
   let torchEnabled = false;
-  let currentZoomLevel = 2;
+  let currentZoomLevel = 3;
   let hasHardwareZoom = false;
+  let backCameras = [];
+  let currentCameraIdx = 0;
 
   // ================= 1. AUTH & SESSION =================
   function fullNameToEmail(name) {
@@ -2127,43 +2140,88 @@
     loadUsersList();
   }
 
-  // ================= 6. SCANNER PARTCODE (OCR + ZOOM + TAP FOCUS) =================
+  // ================= 6. SCANNER PARTCODE (4K OCR + LENS SWITCH + NATIVE AUTO-MACRO) =================
+  async function startCameraStream(deviceId = null) {
+    if (ocrVideoStream) {
+      ocrVideoStream.getTracks().forEach(t => t.stop());
+      ocrVideoStream = null;
+    }
+
+    const videoConstraints = {
+      width: { ideal: 3840 },
+      height: { ideal: 2160 },
+      focusMode: { ideal: 'continuous' }
+    };
+
+    if (deviceId) {
+      videoConstraints.deviceId = { exact: deviceId };
+    } else {
+      videoConstraints.facingMode = 'environment';
+    }
+
+    ocrVideoStream = await navigator.mediaDevices.getUserMedia({
+      video: videoConstraints,
+      audio: false
+    });
+
+    const videoEl = document.getElementById('ocrVideo');
+    videoEl.srcObject = ocrVideoStream;
+
+    await new Promise(resolve => {
+      if (videoEl.readyState >= 1) return resolve();
+      videoEl.onloadedmetadata = () => resolve();
+    });
+
+    const track = ocrVideoStream.getVideoTracks()[0];
+    const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+    const settings = track.getSettings ? track.getSettings() : {};
+
+    document.getElementById('ocrResBadge').textContent =
+      `${settings.width || videoEl.videoWidth}x${settings.height || videoEl.videoHeight}`;
+
+    const btnTorch = document.getElementById('btnTorch');
+    btnTorch.style.display = capabilities.torch ? 'inline-flex' : 'none';
+    torchEnabled = false;
+    btnTorch.textContent = '🔦';
+
+    hasHardwareZoom = Boolean(capabilities.zoom && capabilities.zoom.max >= 2);
+    await setScannerZoom(currentZoomLevel);
+  }
+
   async function openPartcodeScanner() {
     document.getElementById('scannerModal').classList.add('open');
     const btnCapture = document.getElementById('btnCaptureOcr');
+    const btnNative = document.getElementById('btnNativePhoto');
     const statusEl = document.getElementById('ocrStatus');
     const inputEl = document.getElementById('ocrResultInput');
-    const videoEl = document.getElementById('ocrVideo');
 
     inputEl.value = '';
     btnCapture.disabled = true;
-    btnCapture.textContent = 'Menyiapkan Kamera & OCR...';
+    btnNative.disabled = true;
+    btnCapture.textContent = 'Menyiapkan Kamera 4K & OCR...';
     statusEl.textContent = 'Mengaktifkan kamera belakang...';
 
     try {
-      ocrVideoStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'environment',
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          focusMode: { ideal: 'continuous' }
-        },
-        audio: false
-      });
-      videoEl.srcObject = ocrVideoStream;
+      currentZoomLevel = 3;
+      await startCameraStream(backCameras[currentCameraIdx]?.deviceId || null);
 
-      const track = ocrVideoStream.getVideoTracks()[0];
-      const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+      if (!backCameras.length && navigator.mediaDevices.enumerateDevices) {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videos = devices.filter(d => d.kind === 'videoinput');
+        const rear = videos.filter(d => !/front|depan/i.test(d.label));
+        backCameras = rear.length ? rear : videos;
+        const activeId = ocrVideoStream.getVideoTracks()[0]?.getSettings()?.deviceId;
+        const foundIdx = backCameras.findIndex(d => d.deviceId === activeId);
+        if (foundIdx > -1) currentCameraIdx = foundIdx;
+      }
 
-      // Cek lampu flash
-      const btnTorch = document.getElementById('btnTorch');
-      btnTorch.style.display = capabilities.torch ? 'inline-flex' : 'none';
-
-      // Cek dukungan hardware zoom kamera
-      hasHardwareZoom = Boolean(capabilities.zoom && capabilities.zoom.max >= 2);
-
-      // Terapkan default Zoom 2x supaya HP tidak perlu didekatkan terlalu dekat (anti-blur)
-      await setScannerZoom(2);
+      const btnLens = document.getElementById('btnSwitchLens');
+      if (backCameras.length > 1) {
+        btnLens.style.display = 'inline-flex';
+        btnLens.textContent = `🔄 Lensa (${currentCameraIdx + 1}/${backCameras.length})`;
+      } else {
+        btnLens.style.display = 'none';
+      }
 
       if (!ocrWorker) {
         statusEl.textContent = 'Memuat kamus karakter OCR (hanya sekali)...';
@@ -2175,11 +2233,27 @@
       }
 
       btnCapture.disabled = false;
+      btnNative.disabled = false;
       btnCapture.textContent = '📸 Baca Partcode';
-      statusEl.textContent = 'Pegang HP jarak ±25 cm (jangan terlalu mepet) lalu tekan Baca Partcode.';
+      statusEl.textContent = 'Tahan HP jarak ±25 cm (Zoom 3x). Jika tag sangat kecil, pakai tombol Kamera Bawaan HP.';
     } catch (err) {
-      statusEl.textContent = 'Gagal mengakses kamera: ' + err.message;
-      btnCapture.textContent = 'Kamera Tidak Tersedia';
+      btnNative.disabled = false;
+      statusEl.textContent = 'Kamera live gagal: ' + err.message + '. Silakan gunakan Kamera Bawaan HP di bawah.';
+      btnCapture.textContent = 'Kamera Live Tidak Tersedia';
+    }
+  }
+
+  async function switchScannerLens() {
+    if (backCameras.length <= 1) return;
+    const statusEl = document.getElementById('ocrStatus');
+    currentCameraIdx = (currentCameraIdx + 1) % backCameras.length;
+    document.getElementById('btnSwitchLens').textContent = `🔄 Lensa (${currentCameraIdx + 1}/${backCameras.length})`;
+    statusEl.textContent = 'Mengganti lensa kamera...';
+    try {
+      await startCameraStream(backCameras[currentCameraIdx].deviceId);
+      statusEl.textContent = `Lensa ${currentCameraIdx + 1} aktif. Coba fokuskan pada tag.`;
+    } catch (e) {
+      statusEl.textContent = 'Gagal mengganti lensa: ' + e.message;
     }
   }
 
@@ -2205,7 +2279,6 @@
       }
     }
 
-    // Fallback digital zoom presisi tinggi jika browser tidak membuka kontrol zoom hardware
     videoEl.style.transform = `scale(${level})`;
   }
 
@@ -2230,7 +2303,7 @@
     torchEnabled = !torchEnabled;
     try {
       await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-      document.getElementById('btnTorch').textContent = torchEnabled ? '🔦 Matikan' : '🔦 Flash';
+      document.getElementById('btnTorch').textContent = torchEnabled ? '🔦 On' : '🔦';
     } catch (e) {
       torchEnabled = false;
     }
@@ -2239,7 +2312,7 @@
   function closePartcodeScanner() {
     document.getElementById('scannerModal').classList.remove('open');
     torchEnabled = false;
-    document.getElementById('btnTorch').textContent = '🔦 Flash';
+    document.getElementById('btnTorch').textContent = '🔦';
     document.getElementById('ocrVideo').style.transform = 'scale(1)';
     if (ocrVideoStream) {
       ocrVideoStream.getTracks().forEach(t => t.stop());
@@ -2288,12 +2361,87 @@
     return candidate;
   }
 
+  function enhanceCanvasForOcr(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const total = w * h;
+    const grays = new Uint8Array(total);
+    let minG = 255, maxG = 0;
+
+    for (let i = 0, j = 0; j < total; i += 4, j++) {
+      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      grays[j] = g;
+      if (g < minG) minG = g;
+      if (g > maxG) maxG = g;
+    }
+
+    const range = Math.max(1, maxG - minG);
+    const stretched = new Uint8Array(total);
+    for (let j = 0; j < total; j++) {
+      let s = ((grays[j] - minG) * 255) / range;
+      s = Math.min(255, Math.max(0, (s - 128) * 1.35 + 128));
+      stretched[j] = s;
+    }
+
+    // Sharpening ringan 3x3 untuk mempertegas huruf kecil pada Inventory Tag
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        const sharp = 5 * stretched[idx]
+          - stretched[idx - 1]
+          - stretched[idx + 1]
+          - stretched[idx - w]
+          - stretched[idx + w];
+        const val = Math.min(255, Math.max(0, sharp));
+        const p = idx * 4;
+        d[p] = d[p + 1] = d[p + 2] = val;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  async function processOcrCanvasResult(canvas) {
+    const statusEl = document.getElementById('ocrStatus');
+    const btnCapture = document.getElementById('btnCaptureOcr');
+    const inputEl = document.getElementById('ocrResultInput');
+
+    enhanceCanvasForOcr(canvas);
+
+    const { data: { text } } = await ocrWorker.recognize(canvas);
+    const rawCode = extractWarehousePartcode(text);
+
+    if (!rawCode) {
+      statusEl.textContent = 'Belum terbaca. Coba pakai tombol "Kamera Bawaan HP" untuk fokus makro otomatis.';
+      btnCapture.disabled = false;
+      btnCapture.textContent = '📸 Baca Ulang Partcode';
+      return;
+    }
+
+    statusEl.textContent = `Terbaca: ${rawCode} • Mencocokkan ke database...`;
+    const resolvedCode = await resolveExactDbPartcode(rawCode);
+    inputEl.value = resolvedCode;
+
+    if (resolvedCode.length === 10) {
+      closePartcodeScanner();
+      document.getElementById('qUniversal').value = resolvedCode;
+      switchMainTab('search');
+      searchGrn();
+    } else {
+      statusEl.textContent = `Terbaca "${resolvedCode}". Edit jika perlu lalu tekan Cari.`;
+      btnCapture.disabled = false;
+      btnCapture.textContent = '📸 Baca Ulang Partcode';
+    }
+  }
+
   async function captureAndReadPartcode() {
     const videoEl = document.getElementById('ocrVideo');
     const canvas = document.getElementById('ocrCropCanvas');
     const statusEl = document.getElementById('ocrStatus');
     const btnCapture = document.getElementById('btnCaptureOcr');
-    const inputEl = document.getElementById('ocrResultInput');
 
     if (!videoEl.videoWidth || !ocrWorker) return;
 
@@ -2304,68 +2452,60 @@
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
 
-    // Jika pakai digital CSS zoom, persempit area potong sesuai skala zoom
     const effectiveDigitalZoom = hasHardwareZoom ? 1 : currentZoomLevel;
     const sw = (vw * 0.88) / effectiveDigitalZoom;
     const sh = (vh * 0.32) / effectiveDigitalZoom;
     const sx = (vw - sw) / 2;
     const sy = (vh - sh) / 2;
 
-    const scale = 2;
+    const scale = vw >= 3000 ? 1.5 : 2;
     canvas.width = Math.round(sw * scale);
     canvas.height = Math.round(sh * scale);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
-    // Grayscale Contrast Stretch (menjaga tepi huruf tetap halus dan tajam tanpa terputus)
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = imgData.data;
-    const grays = new Uint8Array(d.length / 4);
-    let minG = 255, maxG = 0;
-
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-      grays[j] = g;
-      if (g < minG) minG = g;
-      if (g > maxG) maxG = g;
-    }
-
-    const range = Math.max(1, maxG - minG);
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      let stretched = ((grays[j] - minG) * 255) / range;
-      // Tambah kontras lembut di sekitar nilai tengah
-      stretched = Math.min(255, Math.max(0, (stretched - 128) * 1.35 + 128));
-      d[i] = d[i + 1] = d[i + 2] = stretched;
-    }
-    ctx.putImageData(imgData, 0, 0);
-
     try {
-      const { data: { text } } = await ocrWorker.recognize(canvas);
-      const rawCode = extractWarehousePartcode(text);
-
-      if (!rawCode) {
-        statusEl.textContent = 'Belum terbaca. Mundurkan HP ke jarak ±25 cm agar fokus lalu coba lagi.';
-        btnCapture.disabled = false;
-        btnCapture.textContent = '📸 Baca Ulang Partcode';
-        return;
-      }
-
-      statusEl.textContent = `Terbaca: ${rawCode} • Mencocokkan ke database...`;
-      const resolvedCode = await resolveExactDbPartcode(rawCode);
-      inputEl.value = resolvedCode;
-
-      if (resolvedCode.length === 10) {
-        closePartcodeScanner();
-        document.getElementById('qUniversal').value = resolvedCode;
-        switchMainTab('search');
-        searchGrn();
-      } else {
-        statusEl.textContent = `Terbaca "${resolvedCode}". Edit jika perlu lalu tekan Cari.`;
-        btnCapture.disabled = false;
-        btnCapture.textContent = '📸 Baca Ulang Partcode';
-      }
+      await processOcrCanvasResult(canvas);
     } catch (err) {
       statusEl.textContent = 'Error OCR: ' + err.message;
+      btnCapture.disabled = false;
+      btnCapture.textContent = '📸 Baca Ulang Partcode';
+    }
+  }
+
+  async function handleNativePhotoOcr(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !ocrWorker) return;
+
+    const statusEl = document.getElementById('ocrStatus');
+    const btnCapture = document.getElementById('btnCaptureOcr');
+    const canvas = document.getElementById('ocrCropCanvas');
+
+    btnCapture.disabled = true;
+    statusEl.textContent = 'Memproses foto kamera HP...';
+
+    try {
+      const imgUrl = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = imgUrl;
+      });
+
+      const maxDim = 2200;
+      const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(imgUrl);
+
+      await processOcrCanvasResult(canvas);
+    } catch (err) {
+      statusEl.textContent = 'Gagal membaca foto: ' + err.message;
       btnCapture.disabled = false;
       btnCapture.textContent = '📸 Baca Ulang Partcode';
     }
