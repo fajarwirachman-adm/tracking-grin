@@ -784,7 +784,7 @@
   </div>
 </div>
 
-<!-- ==================== MODAL SCANNER PARTCODE (OCR) ==================== -->
+<!-- ==================== MODAL SCANNER PARTCODE (FAST OCR) ==================== -->
 <div id="scannerModal" class="modal-backdrop" onclick="if(event.target===this) closePartcodeScanner()">
   <div class="modal-box" style="max-width:450px;">
     <div class="modal-head">
@@ -798,7 +798,7 @@
 
     <div class="ocr-camera-wrap" onclick="triggerCameraRefocus()" title="Ketuk layar untuk fokus ulang">
       <video id="ocrVideo" autoplay playsinline></video>
-      <div class="ocr-guide-label">Tahan HP jarak ±25 cm (jangan terlalu dekat) • Ketuk layar untuk fokus</div>
+      <div class="ocr-guide-label">Arahkan tulisan Partcode tepat di dalam kotak hijau</div>
       <div class="ocr-viewfinder"></div>
       <div class="ocr-res-badge" id="ocrResBadge">-</div>
     </div>
@@ -811,11 +811,11 @@
     </div>
 
     <button type="button" class="btn btn-success btn-full" id="btnCaptureOcr" style="margin-top:10px; padding:11px; font-size:14px;" onclick="captureAndReadPartcode()" disabled>
-      Menyiapkan Kamera &amp; OCR...
+      Menyiapkan Kamera...
     </button>
 
-    <button type="button" class="btn btn-primary btn-full" id="btnNativePhoto" style="margin-top:7px; padding:10px; font-size:13px;" onclick="document.getElementById('nativeCameraInput').click()" disabled>
-      📸 Kamera Bawaan HP (Auto-Macro / Tag Sangat Kecil)
+    <button type="button" class="btn btn-primary btn-full" id="btnNativePhoto" style="margin-top:7px; padding:10px; font-size:13px;" onclick="document.getElementById('nativeCameraInput').click()">
+      📸 Kamera Bawaan HP (Auto-Macro • Arahkan ke Tengah)
     </button>
     <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhotoOcr(event)" />
 
@@ -852,9 +852,10 @@
   let selectedRackPrefixes = new Set();
   let filteredMapRows = [];
 
-  // State untuk OCR Partcode Scanner
+  // State untuk Fast OCR Partcode Scanner
   let ocrVideoStream = null;
   let ocrWorker = null;
+  let ocrWorkerPromise = null;
   let torchEnabled = false;
   let currentZoomLevel = 3;
   let hasHardwareZoom = false;
@@ -948,6 +949,9 @@
     if (isAdmin) loadUsersList();
     resetSearch();
     loadDatabaseStatus();
+
+    // Preload kamus OCR di background agar Scan Partcode langsung instan saat dibuka
+    setTimeout(() => { ensureOcrWorkerReady().catch(() => {}); }, 1200);
   }
 
   async function logoutUser() {
@@ -1001,7 +1005,6 @@
 
   async function loadDatabaseStatus() {
     try {
-      // 1. Cek tanggal terbaru & total baris GRN Register
       const [{ data: grnSample }, { count: grnTotal }] = await Promise.all([
         sb.from('grn_register').select('receipt_date, receipt_no').order('id', { ascending: false }).limit(400),
         sb.from('grn_register').select('id', { count: 'exact', head: true })
@@ -1036,7 +1039,6 @@
         document.getElementById('adminGrnSub').textContent = latestGrnSub;
       }
 
-      // 2. Cek tanggal terbaru & total baris Kardex / Mutasi
       const [{ data: kdSample }, { count: kdTotal }] = await Promise.all([
         sb.from('kardex_ledger').select('tx_date').order('id', { ascending: false }).limit(400),
         sb.from('kardex_ledger').select('id', { count: 'exact', head: true })
@@ -1063,7 +1065,6 @@
         document.getElementById('adminKardexSub').textContent = `${(kdTotal || 0).toLocaleString('id-ID')} transaksi mutasi`;
       }
 
-      // 3. Cek Snapshot Onhand
       const [{ data: ohSample }, { count: ohTotal }] = await Promise.all([
         sb.from('item_onhand').select('*').limit(1),
         sb.from('item_onhand').select('id', { count: 'exact', head: true })
@@ -2434,16 +2435,33 @@
     loadUsersList();
   }
 
-  // ================= 6. SCANNER PARTCODE (4K OCR + LENS SWITCH + NATIVE AUTO-MACRO) =================
+  // ================= 6. FAST SCANNER PARTCODE (BACKGROUND PRELOAD + SINGLE-LINE OCR) =================
+  async function ensureOcrWorkerReady() {
+    if (ocrWorker) return ocrWorker;
+    if (!ocrWorkerPromise) {
+      ocrWorkerPromise = (async () => {
+        const w = await Tesseract.createWorker('eng');
+        await w.setParameters({
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:',
+          tessedit_pageseg_mode: '7' // Single-line text: 3x lebih cepat untuk baca Partcode
+        });
+        ocrWorker = w;
+        return w;
+      })();
+    }
+    return ocrWorkerPromise;
+  }
+
   async function startCameraStream(deviceId = null) {
     if (ocrVideoStream) {
       ocrVideoStream.getTracks().forEach(t => t.stop());
       ocrVideoStream = null;
     }
 
+    // Resolusi Full HD (1920x1080) jauh lebih ringan & fokus lebih cepat dibanding 4K
     const videoConstraints = {
-      width: { ideal: 3840 },
-      height: { ideal: 2160 },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
       focusMode: { ideal: 'continuous' }
     };
 
@@ -2485,18 +2503,17 @@
   async function openPartcodeScanner() {
     document.getElementById('scannerModal').classList.add('open');
     const btnCapture = document.getElementById('btnCaptureOcr');
-    const btnNative = document.getElementById('btnNativePhoto');
     const statusEl = document.getElementById('ocrStatus');
     const inputEl = document.getElementById('ocrResultInput');
 
     inputEl.value = '';
     btnCapture.disabled = true;
-    btnNative.disabled = true;
-    btnCapture.textContent = 'Menyiapkan Kamera 4K & OCR...';
-    statusEl.textContent = 'Mengaktifkan kamera belakang...';
+    btnCapture.textContent = 'Menyiapkan Kamera...';
+    statusEl.textContent = 'Mengaktifkan kamera...';
 
     try {
       currentZoomLevel = 3;
+      const workerPromise = ensureOcrWorkerReady();
       await startCameraStream(backCameras[currentCameraIdx]?.deviceId || null);
 
       if (!backCameras.length && navigator.mediaDevices.enumerateDevices) {
@@ -2518,21 +2535,15 @@
       }
 
       if (!ocrWorker) {
-        statusEl.textContent = 'Memuat kamus karakter OCR (hanya sekali)...';
-        ocrWorker = await Tesseract.createWorker('eng');
-        await ocrWorker.setParameters({
-          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:',
-          tessedit_pageseg_mode: '6'
-        });
+        statusEl.textContent = 'Menyiapkan mesin OCR...';
+        await workerPromise;
       }
 
       btnCapture.disabled = false;
-      btnNative.disabled = false;
       btnCapture.textContent = '📸 Baca Partcode';
-      statusEl.textContent = 'Tahan HP jarak ±25 cm (Zoom 3x). Jika tag sangat kecil, pakai tombol Kamera Bawaan HP.';
+      statusEl.textContent = 'Siap! Arahkan kode barang ke dalam kotak hijau lalu tekan Baca.';
     } catch (err) {
-      btnNative.disabled = false;
-      statusEl.textContent = 'Kamera live gagal: ' + err.message + '. Silakan gunakan Kamera Bawaan HP di bawah.';
+      statusEl.textContent = 'Kamera live gagal: ' + err.message + '. Gunakan Kamera Bawaan HP di bawah.';
       btnCapture.textContent = 'Kamera Live Tidak Tersedia';
     }
   }
@@ -2545,7 +2556,7 @@
     statusEl.textContent = 'Mengganti lensa kamera...';
     try {
       await startCameraStream(backCameras[currentCameraIdx].deviceId);
-      statusEl.textContent = `Lensa ${currentCameraIdx + 1} aktif. Coba fokuskan pada tag.`;
+      statusEl.textContent = `Lensa ${currentCameraIdx + 1} aktif.`;
     } catch (e) {
       statusEl.textContent = 'Gagal mengganti lensa: ' + e.message;
     }
@@ -2586,7 +2597,7 @@
       await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
       setTimeout(() => {
         statusEl.textContent = 'Fokus siap. Tekan Baca Partcode.';
-      }, 600);
+      }, 400);
     } catch (e) {}
   }
 
@@ -2633,6 +2644,9 @@
 
   async function resolveExactDbPartcode(candidate) {
     if (!candidate || candidate.length < 6) return candidate;
+    // Jika kode sudah 10 digit & tidak mengandung huruf/angka rancu (O/0/I/1), langsung pakai tanpa query tambahan
+    if (candidate.length === 10 && !/[O0I1]/.test(candidate)) return candidate;
+
     const wildcard = candidate.replace(/[O0I1]/g, '_');
     const normStr = (s) => s.toUpperCase().replace(/O/g, '0').replace(/I/g, '1');
     const targetNorm = normStr(candidate);
@@ -2642,7 +2656,7 @@
         .from('grn_register')
         .select('item_code')
         .ilike('item_code', wildcard)
-        .limit(15);
+        .limit(10);
 
       if (data && data.length) {
         const exactMatch = data.find(r => normStr(r.item_code || '') === targetNorm);
@@ -2653,43 +2667,29 @@
     return candidate;
   }
 
-  function enhanceCanvasForOcr(canvas) {
+  // Fast grayscale & contrast stretch tanpa loop sharpen berat
+  function fastPreprocessCanvas(canvas) {
     const w = canvas.width;
     const h = canvas.height;
     const ctx = canvas.getContext('2d');
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
-    const total = w * h;
-    const grays = new Uint8Array(total);
-    let minG = 255, maxG = 0;
+    const len = d.length;
 
-    for (let i = 0, j = 0; j < total; i += 4, j++) {
-      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-      grays[j] = g;
+    let minG = 255, maxG = 0;
+    for (let i = 0; i < len; i += 4) {
+      const g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      d[i] = g;
       if (g < minG) minG = g;
       if (g > maxG) maxG = g;
     }
 
-    const range = Math.max(1, maxG - minG);
-    const stretched = new Uint8Array(total);
-    for (let j = 0; j < total; j++) {
-      let s = ((grays[j] - minG) * 255) / range;
-      s = Math.min(255, Math.max(0, (s - 128) * 1.35 + 128));
-      stretched[j] = s;
-    }
-
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const idx = y * w + x;
-        const sharp = 5 * stretched[idx]
-          - stretched[idx - 1]
-          - stretched[idx + 1]
-          - stretched[idx - w]
-          - stretched[idx + w];
-        const val = Math.min(255, Math.max(0, sharp));
-        const p = idx * 4;
-        d[p] = d[p + 1] = d[p + 2] = val;
-      }
+    const scale = 255 / Math.max(1, maxG - minG);
+    for (let i = 0; i < len; i += 4) {
+      let s = (d[i] - minG) * scale;
+      s = (s - 128) * 1.4 + 128;
+      const val = s < 0 ? 0 : (s > 255 ? 255 : s);
+      d[i] = d[i + 1] = d[i + 2] = val;
     }
 
     ctx.putImageData(imgData, 0, 0);
@@ -2700,19 +2700,19 @@
     const btnCapture = document.getElementById('btnCaptureOcr');
     const inputEl = document.getElementById('ocrResultInput');
 
-    enhanceCanvasForOcr(canvas);
+    fastPreprocessCanvas(canvas);
 
-    const { data: { text } } = await ocrWorker.recognize(canvas);
+    const worker = await ensureOcrWorkerReady();
+    const { data: { text } } = await worker.recognize(canvas);
     const rawCode = extractWarehousePartcode(text);
 
     if (!rawCode) {
-      statusEl.textContent = 'Belum terbaca. Coba pakai tombol "Kamera Bawaan HP" untuk fokus makro otomatis.';
+      statusEl.textContent = 'Belum terbaca. Pastikan kode berada di tengah kotak dan tidak buram.';
       btnCapture.disabled = false;
       btnCapture.textContent = '📸 Baca Ulang Partcode';
       return;
     }
 
-    statusEl.textContent = `Terbaca: ${rawCode} • Mencocokkan ke database...`;
     const resolvedCode = await resolveExactDbPartcode(rawCode);
     inputEl.value = resolvedCode;
 
@@ -2734,11 +2734,11 @@
     const statusEl = document.getElementById('ocrStatus');
     const btnCapture = document.getElementById('btnCaptureOcr');
 
-    if (!videoEl.videoWidth || !ocrWorker) return;
+    if (!videoEl.videoWidth) return;
 
     btnCapture.disabled = true;
-    btnCapture.textContent = 'Membaca Tulisan...';
-    statusEl.textContent = 'Memproses gambar...';
+    btnCapture.textContent = 'Membaca...';
+    statusEl.textContent = 'Membaca kode...';
 
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
@@ -2749,11 +2749,14 @@
     const sx = (vw - sw) / 2;
     const sy = (vh - sh) / 2;
 
-    const scale = vw >= 3000 ? 1.5 : 2;
-    canvas.width = Math.round(sw * scale);
-    canvas.height = Math.round(sh * scale);
+    // Batasi maksimal lebar 900px agar Tesseract berjalan instan (< 1 detik)
+    const targetW = Math.min(900, Math.max(480, Math.round(sw)));
+    const targetH = Math.round(targetW * (sh / sw));
+    canvas.width = targetW;
+    canvas.height = targetH;
+
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, targetW, targetH);
 
     try {
       await processOcrCanvasResult(canvas);
@@ -2767,14 +2770,14 @@
   async function handleNativePhotoOcr(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !ocrWorker) return;
+    if (!file) return;
 
     const statusEl = document.getElementById('ocrStatus');
     const btnCapture = document.getElementById('btnCaptureOcr');
     const canvas = document.getElementById('ocrCropCanvas');
 
     btnCapture.disabled = true;
-    statusEl.textContent = 'Memproses foto kamera HP...';
+    statusEl.textContent = 'Membaca area tengah foto...';
 
     try {
       const imgUrl = URL.createObjectURL(file);
@@ -2785,13 +2788,19 @@
         img.src = imgUrl;
       });
 
-      const maxDim = 2200;
-      const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
-      canvas.width = Math.round(img.width * ratio);
-      canvas.height = Math.round(img.height * ratio);
+      // Auto-crop bagian tengah foto (65% lebar x 30% tinggi) agar fokus ke Partcode & super cepat
+      const sw = img.width * 0.65;
+      const sh = img.height * 0.30;
+      const sx = (img.width - sw) / 2;
+      const sy = (img.height - sh) / 2;
+
+      const targetW = Math.min(950, Math.round(sw));
+      const targetH = Math.round(targetW * (sh / sw));
+      canvas.width = targetW;
+      canvas.height = targetH;
 
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
       URL.revokeObjectURL(imgUrl);
 
       await processOcrCanvasResult(canvas);
