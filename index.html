@@ -261,8 +261,53 @@
     .detail-item span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
     .detail-item strong { color: var(--primary); }
 
+    /* MINI ONHAND PANEL IN DETAIL MODAL */
+    .mini-onhand-box {
+      margin-top: 14px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .mini-onhand-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mini-onhand-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-onhand-pill {
+      background: #fff;
+      border: 1px solid #93c5fd;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .mini-onhand-pill.empty {
+      border-color: #cbd5e1;
+      color: #64748b;
+    }
+    .mini-onhand-body {
+      margin-top: 10px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #dbeafe;
+      overflow: hidden;
+    }
+
     /* SIBLING ITEMS SECTION IN MODAL */
-    .sibling-box { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+    .sibling-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
     .sibling-title {
       font-size: 13px; font-weight: 800; color: var(--primary); margin: 0 0 8px;
       display: flex; justify-content: space-between; align-items: center;
@@ -421,7 +466,7 @@
         <div class="results-header">
           <div>
             <span id="resultCount" style="font-weight:700; color:#334155;">-</span>
-            <span style="color:#64748b; font-size:11.5px; margin-left:8px;">• Klik baris untuk detail &amp; daftar item se-GRIN</span>
+            <span style="color:#64748b; font-size:11.5px; margin-left:8px;">• Klik baris untuk detail, cek Onhand &amp; daftar item se-GRIN</span>
           </div>
           <button type="button" class="btn btn-success" style="padding:5px 11px; font-size:12px;" onclick="exportSearchResultsCsv()">📥 Export CSV</button>
         </div>
@@ -636,7 +681,7 @@
   </main>
 </div>
 
-<!-- ==================== MODAL DETAIL BARANG & ITEM SE-GRIN ==================== -->
+<!-- ==================== MODAL DETAIL BARANG, CEK ONHAND & ITEM SE-GRIN ==================== -->
 <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
   <div class="modal-box">
     <div class="modal-head">
@@ -644,6 +689,35 @@
       <button type="button" class="btn btn-outline" onclick="closeDetailModal()">Tutup</button>
     </div>
     <div id="detailModalBody" class="detail-grid"></div>
+
+    <!-- PANEL MINI CEK ONHAND ITEM -->
+    <div class="mini-onhand-box">
+      <div class="mini-onhand-head">
+        <div class="mini-onhand-title">
+          <span>📍 Posisi Stok Onhand (<span id="miniOnhandItemCode">-</span>):</span>
+          <span class="mini-onhand-pill" id="miniOnhandSummary">Mengecek...</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="btnToggleMiniOnhand" style="padding:4px 9px; font-size:11.5px;" onclick="toggleMiniOnhandDetails()">Lihat Rincian Rak</button>
+          <button type="button" class="btn btn-primary" id="btnJumpToMap" style="padding:4px 9px; font-size:11.5px;" onclick="jumpToItemOnMap()">🗺️ Denah Rak</button>
+        </div>
+      </div>
+      <div id="miniOnhandBody" class="mini-onhand-body" style="display:none;">
+        <div class="table-wrap" style="max-height:160px; border:none; border-radius:0;">
+          <table class="sibling-table">
+            <thead>
+              <tr>
+                <th>Lokasi / Rak</th>
+                <th>Sub-Inv</th>
+                <th>Onhand Qty</th>
+                <th>Project / Task</th>
+              </tr>
+            </thead>
+            <tbody id="miniOnhandTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
     <div class="sibling-box">
       <div class="sibling-title">
@@ -728,6 +802,7 @@
   let missingGrinList = [];
   let rawAuditGrinMap = new Map();
   let existingPdfSet = new Set();
+  let currentDetailItemCode = '';
 
   // State untuk Denah Rak & Trace Onhand (Multi-Select)
   let allOnhandRows = [];
@@ -1083,6 +1158,9 @@
       `).join('')}
     `;
 
+    // Muat & tampilkan posisi Onhand terkini untuk Item Code yang sedang dibuka
+    loadMiniOnhandForItem(row.item_code, row.uom);
+
     document.getElementById('detailModalFooter').innerHTML = row.receipt_no
       ? `<button type="button" class="btn btn-primary" onclick="openGrinPdf('${row.receipt_no}')">📄 Buka Dokumen PDF GRIN</button>
          <button type="button" class="btn btn-outline" onclick="closeDetailModal()">Tutup</button>`
@@ -1127,6 +1205,82 @@
         </tr>
       `;
     }).join('');
+  }
+
+  async function loadMiniOnhandForItem(itemCode, fallbackUom = '') {
+    const code = String(itemCode || '').trim();
+    currentDetailItemCode = code;
+
+    const codeLabel = document.getElementById('miniOnhandItemCode');
+    const summaryEl = document.getElementById('miniOnhandSummary');
+    const bodyEl = document.getElementById('miniOnhandBody');
+    const tbody = document.getElementById('miniOnhandTableBody');
+    const toggleBtn = document.getElementById('btnToggleMiniOnhand');
+
+    codeLabel.textContent = code || '-';
+    summaryEl.className = 'mini-onhand-pill empty';
+    summaryEl.textContent = 'Mengecek stok...';
+    bodyEl.style.display = 'none';
+    toggleBtn.textContent = 'Lihat Rincian Rak';
+    toggleBtn.disabled = true;
+
+    if (!code) {
+      summaryEl.textContent = 'Kode item kosong';
+      return;
+    }
+
+    const { data, error } = await sb
+      .from('item_onhand')
+      .select('locator, sub_inv, onhand_qty, uom, project_no, task_no')
+      .eq('item_code', code)
+      .order('onhand_qty', { ascending: false });
+
+    if (error) {
+      summaryEl.textContent = 'Gagal cek Onhand';
+      return;
+    }
+
+    const rows = data || [];
+    if (!rows.length) {
+      summaryEl.textContent = 'Stok 0 / Tidak ada di Onhand';
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">Tidak ada saldo aktif pada snapshot Onhand.</td></tr>';
+      return;
+    }
+
+    const totalQty = rows.reduce((sum, r) => sum + (Number(r.onhand_qty) || 0), 0);
+    const uom = rows[0].uom || fallbackUom || '';
+    summaryEl.className = 'mini-onhand-pill';
+    summaryEl.textContent = `${totalQty.toLocaleString('id-ID')} ${uom} (${rows.length} lokasi)`;
+    toggleBtn.disabled = false;
+
+    tbody.innerHTML = rows.map(r => {
+      const isInc = /^(S2\.000|SM\.000)/i.test(String(r.locator || ''));
+      const locHtml = `<span class="${isInc ? 'loc-badge-inc' : 'loc-badge'}">${r.locator || '-'}</span>`;
+      return `
+        <tr style="cursor:default;">
+          <td>${locHtml}</td>
+          <td style="font-size:11.5px;">${r.sub_inv || '-'}</td>
+          <td><strong>${r.onhand_qty ?? 0}</strong> ${r.uom || uom}</td>
+          <td style="font-size:11px; color:#475569;">${r.project_no || '-'} ${r.task_no ? `/ ${r.task_no}` : ''}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function toggleMiniOnhandDetails() {
+    const bodyEl = document.getElementById('miniOnhandBody');
+    const toggleBtn = document.getElementById('btnToggleMiniOnhand');
+    const isOpen = bodyEl.style.display === 'block';
+    bodyEl.style.display = isOpen ? 'none' : 'block';
+    toggleBtn.textContent = isOpen ? 'Lihat Rincian Rak' : 'Sembunyikan Rak';
+  }
+
+  function jumpToItemOnMap() {
+    const targetCode = currentDetailItemCode;
+    closeDetailModal();
+    selectedRackPrefixes.clear();
+    document.getElementById('mapSearchInput').value = targetCode;
+    switchMainTab('map');
   }
 
   function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); }
@@ -2328,11 +2482,9 @@
 
     const tokens = cleaned.split(/\s+/).map(t => t.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
 
-    // Prioritas 1: Kode baku 10 karakter alfanumerik (contoh: PXXOT10394, HPE550F011)
     const exactTen = tokens.find(t => t.length === 10 && /[A-Z]/.test(t) && /\d/.test(t));
     if (exactTen) return exactTen;
 
-    // Prioritas 2: Token panjang 8-12 karakter yang mengandung huruf & angka
     const nearTen = tokens.find(t => t.length >= 8 && t.length <= 12 && /[A-Z]/.test(t) && /\d/.test(t));
     if (nearTen) return nearTen;
 
@@ -2386,7 +2538,6 @@
       stretched[j] = s;
     }
 
-    // Sharpening ringan 3x3 untuk mempertegas huruf kecil pada Inventory Tag
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const idx = y * w + x;
