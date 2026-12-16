@@ -784,7 +784,7 @@
   </div>
 </div>
 
-<!-- ==================== MODAL SCANNER PARTCODE (FAST OCR) ==================== -->
+<!-- ==================== MODAL SCANNER PARTCODE (FAST + ACCURATE OCR) ==================== -->
 <div id="scannerModal" class="modal-backdrop" onclick="if(event.target===this) closePartcodeScanner()">
   <div class="modal-box" style="max-width:450px;">
     <div class="modal-head">
@@ -798,7 +798,7 @@
 
     <div class="ocr-camera-wrap" onclick="triggerCameraRefocus()" title="Ketuk layar untuk fokus ulang">
       <video id="ocrVideo" autoplay playsinline></video>
-      <div class="ocr-guide-label">Arahkan tulisan Partcode tepat di dalam kotak hijau</div>
+      <div class="ocr-guide-label">Tahan HP jarak ±25 cm (jangan terlalu dekat) • Ketuk layar untuk fokus</div>
       <div class="ocr-viewfinder"></div>
       <div class="ocr-res-badge" id="ocrResBadge">-</div>
     </div>
@@ -815,7 +815,7 @@
     </button>
 
     <button type="button" class="btn btn-primary btn-full" id="btnNativePhoto" style="margin-top:7px; padding:10px; font-size:13px;" onclick="document.getElementById('nativeCameraInput').click()">
-      📸 Kamera Bawaan HP (Auto-Macro • Arahkan ke Tengah)
+      📸 Kamera Bawaan HP (Auto-Macro / Tag Sangat Kecil)
     </button>
     <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhotoOcr(event)" />
 
@@ -852,7 +852,7 @@
   let selectedRackPrefixes = new Set();
   let filteredMapRows = [];
 
-  // State untuk Fast OCR Partcode Scanner
+  // State untuk OCR Partcode Scanner
   let ocrVideoStream = null;
   let ocrWorker = null;
   let ocrWorkerPromise = null;
@@ -951,7 +951,7 @@
     loadDatabaseStatus();
 
     // Preload kamus OCR di background agar Scan Partcode langsung instan saat dibuka
-    setTimeout(() => { ensureOcrWorkerReady().catch(() => {}); }, 1200);
+    setTimeout(() => { ensureOcrWorkerReady().catch(() => {}); }, 1000);
   }
 
   async function logoutUser() {
@@ -2435,7 +2435,7 @@
     loadUsersList();
   }
 
-  // ================= 6. FAST SCANNER PARTCODE (BACKGROUND PRELOAD + SINGLE-LINE OCR) =================
+  // ================= 6. FAST + ACCURATE SCANNER PARTCODE =================
   async function ensureOcrWorkerReady() {
     if (ocrWorker) return ocrWorker;
     if (!ocrWorkerPromise) {
@@ -2443,7 +2443,7 @@
         const w = await Tesseract.createWorker('eng');
         await w.setParameters({
           tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:',
-          tessedit_pageseg_mode: '7' // Single-line text: 3x lebih cepat untuk baca Partcode
+          tessedit_pageseg_mode: '6' // Block teks standar: toleran terhadap label multi-baris
         });
         ocrWorker = w;
         return w;
@@ -2458,10 +2458,9 @@
       ocrVideoStream = null;
     }
 
-    // Resolusi Full HD (1920x1080) jauh lebih ringan & fokus lebih cepat dibanding 4K
     const videoConstraints = {
-      width: { ideal: 1920 },
-      height: { ideal: 1080 },
+      width: { ideal: 2560 },
+      height: { ideal: 1440 },
       focusMode: { ideal: 'continuous' }
     };
 
@@ -2541,7 +2540,7 @@
 
       btnCapture.disabled = false;
       btnCapture.textContent = '📸 Baca Partcode';
-      statusEl.textContent = 'Siap! Arahkan kode barang ke dalam kotak hijau lalu tekan Baca.';
+      statusEl.textContent = 'Tahan HP jarak ±25 cm (Zoom 3x). Jika tag sangat kecil, pakai tombol Kamera Bawaan HP.';
     } catch (err) {
       statusEl.textContent = 'Kamera live gagal: ' + err.message + '. Gunakan Kamera Bawaan HP di bawah.';
       btnCapture.textContent = 'Kamera Live Tidak Tersedia';
@@ -2597,7 +2596,7 @@
       await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
       setTimeout(() => {
         statusEl.textContent = 'Fokus siap. Tekan Baca Partcode.';
-      }, 400);
+      }, 450);
     } catch (e) {}
   }
 
@@ -2644,7 +2643,6 @@
 
   async function resolveExactDbPartcode(candidate) {
     if (!candidate || candidate.length < 6) return candidate;
-    // Jika kode sudah 10 digit & tidak mengandung huruf/angka rancu (O/0/I/1), langsung pakai tanpa query tambahan
     if (candidate.length === 10 && !/[O0I1]/.test(candidate)) return candidate;
 
     const wildcard = candidate.replace(/[O0I1]/g, '_');
@@ -2667,29 +2665,44 @@
     return candidate;
   }
 
-  // Fast grayscale & contrast stretch tanpa loop sharpen berat
-  function fastPreprocessCanvas(canvas) {
+  function enhanceCanvasForOcr(canvas) {
     const w = canvas.width;
     const h = canvas.height;
     const ctx = canvas.getContext('2d');
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
-    const len = d.length;
-
+    const total = w * h;
+    const grays = new Uint8Array(total);
     let minG = 255, maxG = 0;
-    for (let i = 0; i < len; i += 4) {
+
+    for (let i = 0, j = 0; j < total; i += 4, j++) {
       const g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-      d[i] = g;
+      grays[j] = g;
       if (g < minG) minG = g;
       if (g > maxG) maxG = g;
     }
 
     const scale = 255 / Math.max(1, maxG - minG);
-    for (let i = 0; i < len; i += 4) {
-      let s = (d[i] - minG) * scale;
-      s = (s - 128) * 1.4 + 128;
-      const val = s < 0 ? 0 : (s > 255 ? 255 : s);
-      d[i] = d[i + 1] = d[i + 2] = val;
+    const stretched = new Uint8Array(total);
+    for (let j = 0; j < total; j++) {
+      let s = (grays[j] - minG) * scale;
+      s = (s - 128) * 1.35 + 128;
+      stretched[j] = s < 0 ? 0 : (s > 255 ? 255 : s);
+    }
+
+    for (let y = 1; y < h - 1; y++) {
+      const rowOffset = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const idx = rowOffset + x;
+        const sharp = 5 * stretched[idx]
+          - stretched[idx - 1]
+          - stretched[idx + 1]
+          - stretched[idx - w]
+          - stretched[idx + w];
+        const val = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+        const p = idx * 4;
+        d[p] = d[p + 1] = d[p + 2] = val;
+      }
     }
 
     ctx.putImageData(imgData, 0, 0);
@@ -2700,14 +2713,14 @@
     const btnCapture = document.getElementById('btnCaptureOcr');
     const inputEl = document.getElementById('ocrResultInput');
 
-    fastPreprocessCanvas(canvas);
+    enhanceCanvasForOcr(canvas);
 
     const worker = await ensureOcrWorkerReady();
     const { data: { text } } = await worker.recognize(canvas);
     const rawCode = extractWarehousePartcode(text);
 
     if (!rawCode) {
-      statusEl.textContent = 'Belum terbaca. Pastikan kode berada di tengah kotak dan tidak buram.';
+      statusEl.textContent = 'Belum terbaca. Coba pakai tombol "Kamera Bawaan HP" untuk fokus makro otomatis.';
       btnCapture.disabled = false;
       btnCapture.textContent = '📸 Baca Ulang Partcode';
       return;
@@ -2737,8 +2750,8 @@
     if (!videoEl.videoWidth) return;
 
     btnCapture.disabled = true;
-    btnCapture.textContent = 'Membaca...';
-    statusEl.textContent = 'Membaca kode...';
+    btnCapture.textContent = 'Membaca Tulisan...';
+    statusEl.textContent = 'Memproses gambar...';
 
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
@@ -2749,8 +2762,8 @@
     const sx = (vw - sw) / 2;
     const sy = (vh - sh) / 2;
 
-    // Batasi maksimal lebar 900px agar Tesseract berjalan instan (< 1 detik)
-    const targetW = Math.min(900, Math.max(480, Math.round(sw)));
+    // Lebar 1200px: seimbang antara ketajaman huruf kecil dan kecepatan OCR
+    const targetW = Math.min(1200, Math.max(720, Math.round(sw * 1.4)));
     const targetH = Math.round(targetW * (sh / sw));
     canvas.width = targetW;
     canvas.height = targetH;
@@ -2777,7 +2790,7 @@
     const canvas = document.getElementById('ocrCropCanvas');
 
     btnCapture.disabled = true;
-    statusEl.textContent = 'Membaca area tengah foto...';
+    statusEl.textContent = 'Membaca foto kamera HP...';
 
     try {
       const imgUrl = URL.createObjectURL(file);
@@ -2788,13 +2801,13 @@
         img.src = imgUrl;
       });
 
-      // Auto-crop bagian tengah foto (65% lebar x 30% tinggi) agar fokus ke Partcode & super cepat
-      const sw = img.width * 0.65;
-      const sh = img.height * 0.30;
+      // Crop area tengah yang lega (85% lebar x 55% tinggi) agar tidak terpotong walau agak miring
+      const sw = img.width * 0.85;
+      const sh = img.height * 0.55;
       const sx = (img.width - sw) / 2;
       const sy = (img.height - sh) / 2;
 
-      const targetW = Math.min(950, Math.round(sw));
+      const targetW = Math.min(1400, Math.round(sw));
       const targetH = Math.round(targetW * (sh / sw));
       canvas.width = targetW;
       canvas.height = targetH;
